@@ -89,12 +89,11 @@ public class GLNode extends GLContainer {
     private boolean groupIndicatorVisible;
     /** Draw a geometric group marker, independent of title text and font glyph coverage. */
     public void setGroupIndicatorVisible(boolean visible){
-        if(groupIndicatorVisible==visible)return;groupIndicatorVisible=visible;invalidateRecording();
+        if(groupIndicatorVisible==visible)return;if(visible)com.vingame.glswing.rendering.GLBuiltinIcons.GROUP.icon();groupIndicatorVisible=visible;invalidateRecording();
     }
     /** Override the symbol while retaining standard title spacing, clipping and theme color. */
     protected void drawGroupIndicator(com.vingame.glswing.rendering.GLContext2D context,float x,float y,float size,java.awt.Color color){
-        context.drawUIRoundRect(x+size*.25f,y,size*.75f,size*.75f,1,1,color);
-        context.drawUIRoundRect(x,y+size*.25f,size*.75f,size*.75f,1,1,color);
+        context.drawUIIcon(com.vingame.glswing.rendering.GLBuiltinIcons.GROUP.icon(),x,y,size,size,color);
     }
     public boolean isGroupIndicatorVisible(){return groupIndicatorVisible;}
 	private boolean contentHidden;
@@ -229,6 +228,7 @@ public class GLNode extends GLContainer {
     public boolean isMirrored() { return mirrored; }
     public void setMirrored(boolean value) {
         if (mirrored == value) return;
+        if(value)com.vingame.glswing.rendering.GLBuiltinIcons.MIRRORED.icon();
         mirrored = value;
         layoutEntries();
         invalidateRecording();
@@ -497,13 +497,7 @@ public class GLNode extends GLContainer {
             if(mirrored){
                 float size=Math.min(16,style.titleHeight()*.55f),y=(style.titleHeight()-size)*.5f;
                 var color=getGLTheme().values().getColor("node.mirrorIndicator",style.titleText());
-                var stroke=context.getStroke();
-                try {
-                    context.setStroke(new GLStroke(1));
-                    context.drawUIRoundRect(textX,y+size*.125f,size*.375f,size*.75f,1,1,color);
-                    context.drawUIRoundRect(textX+size*.625f,y+size*.125f,size*.375f,size*.75f,1,1,color);
-                    context.drawPolyline(new float[]{textX+size*.5f,y,textX+size*.5f,y+size},color);
-                } finally {context.setStroke(stroke);}
+                context.drawUIIcon(com.vingame.glswing.rendering.GLBuiltinIcons.MIRRORED.icon(),textX,y,size,size,color);
                 textX+=size+5;available=Math.max(0,available-size-5);
             }
 			String visibleTitle = GLTextFitter.ellipsize(font, title, available);

@@ -2,6 +2,10 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Support standard SVG rectangles, circles, ellipses, lines, polylines and polygons, including inherited stroke width/caps/joins, transformed outlines and shape clips.
+
+- Store group, mirrored-node and reorder symbols in shared editable SVG resources (`GLBuiltinIcons`); existing search and file icons remain SVG-based.
+
 - Allow applications to customize the geometric group title indicator while retaining Core layout and theme colors.
 
 - Validate current-step dependencies per output port, allowing delayed composite inputs to participate in feedback while rejecting instantaneous bypasses.

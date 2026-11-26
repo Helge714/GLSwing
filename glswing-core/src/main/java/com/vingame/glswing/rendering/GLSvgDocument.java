@@ -1,6 +1,7 @@
 package com.vingame.glswing.rendering;
 
 import java.awt.Color;
+import java.awt.BasicStroke;
 import java.awt.Shape;
 import java.awt.geom.Area;
 import java.awt.geom.AffineTransform;
@@ -314,7 +315,7 @@ public final class GLSvgDocument {
 
 			switch (name) {
 			case "g", "svg" -> compileChildren(element, style, transform, clipUses);
-			case "path" -> compilePath(element, style, transform, clipUses);
+			case "path", "rect", "circle", "ellipse", "line", "polyline", "polygon" -> compilePath(element, style, transform, clipUses);
 			case "title", "desc", "metadata" -> { }
 			default -> throw new IllegalArgumentException(
 					"Unsupported visible SVG element <" + name + ">");
@@ -323,23 +324,22 @@ public final class GLSvgDocument {
 
 		private void compilePath(Element element, Style style,
 				GLTransform transform, List<ClipUse> clipUses) {
-			String data = attribute(element, "d");
-			if (data.isBlank())
-				return;
-			GLPath2D path = GLSvgPathParser.parse(data, style.fillRule())
-					.transformed(transform);
-			if (!clipUses.isEmpty()) {
-				Area area = new Area(path.toAwtPath());
-				for (ClipUse clipUse : clipUses)
-					area.intersect(resolveClip(clipUse));
-				if (area.isEmpty())
-					return;
-				path = GLPath2D.fromAwtPath(area.getPathIterator(null));
-			}
-			GLPaint2D paint = resolvePaint(style, transform);
-			if (paint != null)
-				shapes.add(new SvgShape(path, paint));
-		}
+            GLPath2D raw=elementPath(element,style.fillRule());if(raw==null)return;
+            appendShape(raw.transformed(transform),resolvePaint(style,transform),clipUses);
+            if(!"none".equalsIgnoreCase(style.stroke())&&style.strokeWidth()>0){
+                var pen=new BasicStroke(style.strokeWidth(),style.strokeCap(),style.strokeJoin(),style.miterLimit());
+                var outline=GLPath2D.fromAwtPath(pen.createStrokedShape(raw.toAwtPath()).getPathIterator(null)).transformed(transform);
+                appendShape(outline,resolvePaint(style.stroke(),clamp01(style.opacity()*style.strokeOpacity()),transform),clipUses);
+            }
+        }
+        private void appendShape(GLPath2D path,GLPaint2D paint,List<ClipUse> clips){
+            if(paint==null)return;
+            if(!clips.isEmpty()){
+                var area=new Area(path.toAwtPath());for(var clip:clips)area.intersect(resolveClip(clip));
+                if(area.isEmpty())return;path=GLPath2D.fromAwtPath(area.getPathIterator(null));
+            }
+            shapes.add(new SvgShape(path,paint));
+        }
 
 		private Area resolveClip(ClipUse use) {
 			Element definition = clips.get(use.id());
@@ -367,10 +367,10 @@ public final class GLSvgDocument {
 						inheritedRule);
 				switch (localName(child)) {
 				case "g" -> appendClipChildren(child, transform, target, rule);
-				case "path" -> {
-					GLPath2D path = GLSvgPathParser.parse(attribute(child, "d"), rule)
-							.transformed(transform);
-					target.add(new Area(path.toAwtPath()));
+				case "path", "rect", "circle", "ellipse", "line", "polyline", "polygon" -> {
+                    GLPath2D raw=elementPath(child,rule);if(raw==null)return;
+                    GLPath2D path=raw.transformed(transform);
+                    target.add(new Area(path.toAwtPath()));
 				}
 				default -> throw new IllegalArgumentException(
 						"Unsupported element in SVG clip path: <" + localName(child) + ">");
@@ -379,17 +379,18 @@ public final class GLSvgDocument {
 		}
 
 		private GLPaint2D resolvePaint(Style style, GLTransform elementTransform) {
-			if ("none".equalsIgnoreCase(style.fill()))
-				return null;
-			float opacity = clamp01(style.opacity() * style.fillOpacity());
-			String gradientId = referenceId(style.fill());
+            return resolvePaint(style.fill(),clamp01(style.opacity()*style.fillOpacity()),elementTransform);
+        }
+        private GLPaint2D resolvePaint(String value,float opacity,GLTransform elementTransform){
+            if("none".equalsIgnoreCase(value))return null;
+            String gradientId=referenceId(value);
 			if (gradientId != null) {
 				LinearGradientDefinition gradient = gradients.get(gradientId);
 				if (gradient == null)
 					throw new IllegalArgumentException("Unknown SVG gradient #" + gradientId);
 				return gradient.createPaint(elementTransform, opacity);
 			}
-			Color color = parseColor(style.fill(), opacity);
+			Color color = parseColor(value, opacity);
 			return GLPaint2D.solid(color);
 		}
 
@@ -448,10 +449,10 @@ public final class GLSvgDocument {
 	}
 
 	private record Style(String fill, float fillOpacity, float opacity,
-			GLPath2D.FillRule fillRule) {
+			GLPath2D.FillRule fillRule,String stroke,float strokeOpacity,float strokeWidth,int strokeCap,int strokeJoin,float miterLimit) {
 
 		static Style initial() {
-			return new Style("black", 1, 1, GLPath2D.FillRule.NON_ZERO);
+			return new Style("black", 1, 1, GLPath2D.FillRule.NON_ZERO,"none",1,1,BasicStroke.CAP_BUTT,BasicStroke.JOIN_MITER,4);
 		}
 
 		Style derive(Element element) {
@@ -467,9 +468,41 @@ public final class GLSvgDocument {
 			GLPath2D.FillRule nextRule = parseFillRule(
 					attribute(element, "fill-rule"), fillRule);
 			return new Style(nextFill.isEmpty() ? fill : nextFill,
-					nextFillOpacity, nextOpacity, nextRule);
+					nextFillOpacity, nextOpacity, nextRule,
+                    firstNonEmpty(attribute(element,"stroke"),stroke),
+                    attribute(element,"stroke-opacity").isEmpty()?strokeOpacity:parseRatio(attribute(element,"stroke-opacity")),
+                    attribute(element,"stroke-width").isEmpty()?strokeWidth:nonnegativeLength(attribute(element,"stroke-width")),
+                    cap(attribute(element,"stroke-linecap"),strokeCap),join(attribute(element,"stroke-linejoin"),strokeJoin),
+                    attribute(element,"stroke-miterlimit").isEmpty()?miterLimit:Math.max(1,parseLength(attribute(element,"stroke-miterlimit"))));
 		}
 	}
+
+    private static int cap(String value,int fallback){return switch(value){case ""->fallback;case "butt"->BasicStroke.CAP_BUTT;case "round"->BasicStroke.CAP_ROUND;case "square"->BasicStroke.CAP_SQUARE;default->throw new IllegalArgumentException("Unsupported SVG line cap: "+value);};}
+    private static int join(String value,int fallback){return switch(value){case ""->fallback;case "miter"->BasicStroke.JOIN_MITER;case "round"->BasicStroke.JOIN_ROUND;case "bevel"->BasicStroke.JOIN_BEVEL;default->throw new IllegalArgumentException("Unsupported SVG line join: "+value);};}
+    private static float nonnegativeLength(String value){float result=parseLength(value);if(result<0)throw new IllegalArgumentException("Negative SVG length: "+value);return result;}
+    private static float coordinate(Element e,String key){return parseLength(attributeOr(e,key,"0"));}
+    private static GLPath2D elementPath(Element e,GLPath2D.FillRule rule){
+        return switch(localName(e)){
+            case "path"->attribute(e,"d").isBlank()?null:GLSvgPathParser.parse(attribute(e,"d"),rule);
+            case "rect"->{
+                float x=coordinate(e,"x"),y=coordinate(e,"y"),w=nonnegativeLength(attributeOr(e,"width","0")),h=nonnegativeLength(attributeOr(e,"height","0"));
+                if(w==0||h==0)yield null;
+                String rxText=attribute(e,"rx"),ryText=attribute(e,"ry");
+                float rx=nonnegativeLength(firstNonEmpty(rxText,firstNonEmpty(ryText,"0"))),ry=nonnegativeLength(firstNonEmpty(ryText,firstNonEmpty(rxText,"0")));
+                yield GLPath2D.fromAwtPath(new java.awt.geom.RoundRectangle2D.Float(x,y,w,h,2*Math.min(rx,w/2),2*Math.min(ry,h/2)).getPathIterator(null));
+            }
+            case "circle","ellipse"->{
+                float rx=nonnegativeLength(attributeOr(e,localName(e).equals("circle")?"r":"rx","0")),ry=localName(e).equals("circle")?rx:nonnegativeLength(attributeOr(e,"ry","0"));
+                yield rx==0||ry==0?null:GLPath2D.ellipse(coordinate(e,"cx")-rx,coordinate(e,"cy")-ry,2*rx,2*ry);
+            }
+            case "line"->new GLPath2D().moveTo(coordinate(e,"x1"),coordinate(e,"y1")).lineTo(coordinate(e,"x2"),coordinate(e,"y2"));
+            case "polyline","polygon"->{
+                float[] points=parseNumbers(attribute(e,"points"));if(points.length%2!=0)throw new IllegalArgumentException("SVG points require coordinate pairs");if(points.length<4)yield null;
+                var path=new GLPath2D(rule).moveTo(points[0],points[1]);for(int i=2;i<points.length;i+=2)path.lineTo(points[i],points[i+1]);yield localName(e).equals("polygon")?path.closePath():path;
+            }
+            default->throw new IllegalArgumentException("Unsupported SVG shape: "+localName(e));
+        };
+    }
 
 	private static Color sampleStops(List<GradientStop> stops,
 			float position, float opacity) {
