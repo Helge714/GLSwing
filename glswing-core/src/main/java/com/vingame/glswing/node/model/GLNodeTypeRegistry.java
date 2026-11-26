@@ -44,6 +44,34 @@ public final class GLNodeTypeRegistry {
     public synchronized Optional<GLNodeInsertionPorts> insertionPorts(String typeId) {
         return Optional.ofNullable(insertionPorts.get(typeId));
     }
+    private final Map<String,java.util.function.Function<GLGraphNode,Map<String,java.util.Set<String>>>> currentDependencies=new LinkedHashMap<>();
+    /** Per-output current-step input dependencies. Missing outputs retain the conservative default. */
+    public synchronized void setCurrentInputDependencies(String typeId,java.util.function.Function<GLGraphNode,Map<String,java.util.Set<String>>> resolver){
+        if(!types.containsKey(typeId))throw new IllegalArgumentException("Registered node type required");
+        if(resolver==null)currentDependencies.remove(typeId);else currentDependencies.put(typeId,resolver);
+    }
+    public java.util.Set<String> currentInputs(GLGraphNode node,String outputId){return currentInputDependencies(node).getOrDefault(outputId,java.util.Set.of());}
+    /** Resolve once per node. User callbacks run without holding the registry monitor. */
+    public Map<String,java.util.Set<String>> currentInputDependencies(GLGraphNode node){
+        var type=find(node.typeId()).orElse(null);if(type==null)return Map.of();
+        var result=new LinkedHashMap<String,java.util.Set<String>>();
+        if(GLNodeState.isMuted(node)){
+            var bypasses=muteBypasses(node.typeId());
+            for(var output:type.ports())if(output.direction()==GLPortDirection.OUTPUT)result.put(output.id(),bypasses.stream().filter(b->b.outputPortId().equals(output.id())).map(GLNodeMuteBypass::inputPortId).collect(java.util.stream.Collectors.toUnmodifiableSet()));
+            return Map.copyOf(result);
+        }
+        java.util.function.Function<GLGraphNode,Map<String,java.util.Set<String>>> resolver;
+        synchronized(this){resolver=currentDependencies.get(node.typeId());}
+        var custom=resolver==null?Map.<String,java.util.Set<String>>of():java.util.Objects.requireNonNull(resolver.apply(node));
+        var inputs=type.ports().stream().filter(p->p.direction()==GLPortDirection.INPUT).map(GLNodePortDescriptor::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        for(var output:type.ports())if(output.direction()==GLPortDirection.OUTPUT){
+            var dependencies=custom.getOrDefault(output.id(),output.timing()==GLPortTiming.PREVIOUS_STEP?java.util.Set.of():inputs);
+            if(!inputs.containsAll(dependencies))throw new IllegalArgumentException("Unknown current-step input dependency on "+type.id()+"/"+output.id());
+            result.put(output.id(),java.util.Set.copyOf(dependencies));
+        }
+        return Map.copyOf(result);
+    }
+
 	private final Map<String, GLNodeTypeDescriptor> types = new LinkedHashMap<>();
 	private final Map<String, List<GLNodeMuteBypass>> muteBypasses =
 			new LinkedHashMap<>();
@@ -65,6 +93,7 @@ public final class GLNodeTypeRegistry {
 
 	public synchronized boolean unregister(String typeId) {
 		exclusionInputs.remove(typeId);
+        currentDependencies.remove(typeId);
 		insertionPorts.remove(typeId);
 		muteBypasses.remove(typeId);
 		return types.remove(typeId) != null;

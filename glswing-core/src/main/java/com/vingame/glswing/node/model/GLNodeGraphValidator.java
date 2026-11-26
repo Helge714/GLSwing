@@ -86,7 +86,7 @@ public final class GLNodeGraphValidator {
 			}
 		}
 
-		validateCycles(graph, resolved, cyclePolicy, diagnostics);
+		validateCycles(graph, registry, resolved, cyclePolicy, diagnostics);
 		return new GLNodeGraphValidationResult(graph, diagnostics);
 	}
 
@@ -104,64 +104,57 @@ public final class GLNodeGraphValidator {
 		return port;
 	}
 
-	private static void validateCycles(GLNodeGraphSnapshot graph,
-			Map<GLNodeConnectionId, ResolvedConnection> resolved,
-			GLGraphCyclePolicy policy, List<GLGraphDiagnostic> diagnostics) {
-		if (policy == GLGraphCyclePolicy.PREVIOUS_STEP) return;
-		Map<GLNodeId, List<GLNodeId>> adjacency = new LinkedHashMap<>();
-		for (GLGraphNode node : graph.nodes()) adjacency.put(node.id(), new ArrayList<>());
-		for (ResolvedConnection value : resolved.values()) {
-			if (policy == GLGraphCyclePolicy.DELAYED_FEEDBACK
-					&& value.output().timing() == GLPortTiming.PREVIOUS_STEP)
-				continue;
-			adjacency.get(value.connection().output().nodeId())
-					.add(value.connection().input().nodeId());
-		}
-		for (Set<GLNodeId> component : stronglyConnected(adjacency)) {
-			boolean selfLoop = component.size() == 1 && adjacency
-					.get(component.iterator().next()).contains(component.iterator().next());
-			if (component.size() < 2 && !selfLoop) continue;
-			LinkedHashSet<GLNodeConnectionId> affected = new LinkedHashSet<>();
-			for (ResolvedConnection value : resolved.values()) {
-				if (policy == GLGraphCyclePolicy.DELAYED_FEEDBACK
-						&& value.output().timing() == GLPortTiming.PREVIOUS_STEP)
-					continue;
-				GLGraphConnection edge = value.connection();
-				if (component.contains(edge.output().nodeId())
-						&& component.contains(edge.input().nodeId()))
-					affected.add(edge.id());
-			}
-			diagnostics.add(error("graph.cycle",
-					"Dependency cycle requires a previous-step feedback path",
-					component, affected));
-		}
-	}
+    private static void validateCycles(GLNodeGraphSnapshot graph,GLNodeTypeRegistry registry,
+            Map<GLNodeConnectionId,ResolvedConnection> resolved,GLGraphCyclePolicy policy,List<GLGraphDiagnostic> diagnostics){
+        if(policy==GLGraphCyclePolicy.PREVIOUS_STEP)return;
+        // Vertices are output ports: a connection can only return through outputs
+        // which depend on its destination input in the current processing step.
+        Map<GLNodeEndpoint,List<GLNodeEndpoint>> adjacency=new LinkedHashMap<>();
+        Map<GLNodeConnectionId,List<GLNodeEndpoint>> destinations=new LinkedHashMap<>();
+        Map<GLNodeId,Map<String,Set<String>>> dependencies=new HashMap<>();
+        for(var node:graph.nodes())registry.find(node.typeId()).ifPresent(type->{for(var port:type.ports())if(port.direction()==GLPortDirection.OUTPUT)adjacency.put(new GLNodeEndpoint(node.id(),port.id()),new ArrayList<>());});
+        for(var value:resolved.values()){
+            var wire=value.connection();var target=graph.findNode(wire.input().nodeId()).orElseThrow();
+            var next=new ArrayList<GLNodeEndpoint>();
+            for(var port:registry.find(target.typeId()).orElseThrow().ports())if(port.direction()==GLPortDirection.OUTPUT
+                    &&(policy!=GLGraphCyclePolicy.DELAYED_FEEDBACK||dependencies.computeIfAbsent(target.id(),id->registry.currentInputDependencies(target)).getOrDefault(port.id(),Set.of()).contains(wire.input().portId())))
+                next.add(new GLNodeEndpoint(target.id(),port.id()));
+            adjacency.get(wire.output()).addAll(next);destinations.put(wire.id(),next);
+        }
+        for(var component:stronglyConnected(adjacency)){
+            if(component.size()==1&&!adjacency.get(component.iterator().next()).contains(component.iterator().next()))continue;
+            var nodes=new LinkedHashSet<GLNodeId>();var wires=new LinkedHashSet<GLNodeConnectionId>();
+            component.forEach(p->nodes.add(p.nodeId()));
+            for(var value:resolved.values())if(component.contains(value.connection().output())&&destinations.get(value.connection().id()).stream().anyMatch(component::contains))wires.add(value.connection().id());
+            diagnostics.add(error("graph.cycle","Dependency cycle requires a previous-step feedback path",nodes,wires));
+        }
+    }
 
-	private static List<Set<GLNodeId>> stronglyConnected(
-			Map<GLNodeId, List<GLNodeId>> adjacency) {
-		List<Set<GLNodeId>> result = new ArrayList<>();
-		Map<GLNodeId, Integer> indices = new HashMap<>();
-		Map<GLNodeId, Integer> lowLinks = new HashMap<>();
-		Deque<GLNodeId> stack = new ArrayDeque<>();
-		Set<GLNodeId> onStack = new HashSet<>();
+	private static <T> List<Set<T>> stronglyConnected(
+			Map<T, List<T>> adjacency) {
+		List<Set<T>> result = new ArrayList<>();
+		Map<T, Integer> indices = new HashMap<>();
+		Map<T, Integer> lowLinks = new HashMap<>();
+		Deque<T> stack = new ArrayDeque<>();
+		Set<T> onStack = new HashSet<>();
 		int[] nextIndex = { 0 };
-		for (GLNodeId node : adjacency.keySet())
+		for (T node : adjacency.keySet())
 			if (!indices.containsKey(node))
 				visit(node, adjacency, indices, lowLinks, stack, onStack,
 						nextIndex, result);
 		return result;
 	}
 
-	private static void visit(GLNodeId node,
-			Map<GLNodeId, List<GLNodeId>> adjacency,
-			Map<GLNodeId, Integer> indices, Map<GLNodeId, Integer> lowLinks,
-			Deque<GLNodeId> stack, Set<GLNodeId> onStack, int[] nextIndex,
-			List<Set<GLNodeId>> result) {
+	private static <T> void visit(T node,
+			Map<T, List<T>> adjacency,
+			Map<T, Integer> indices, Map<T, Integer> lowLinks,
+			Deque<T> stack, Set<T> onStack, int[] nextIndex,
+			List<Set<T>> result) {
 		indices.put(node, nextIndex[0]);
 		lowLinks.put(node, nextIndex[0]++);
 		stack.push(node);
 		onStack.add(node);
-		for (GLNodeId target : adjacency.get(node)) {
+		for (T target : adjacency.get(node)) {
 			if (!indices.containsKey(target)) {
 				visit(target, adjacency, indices, lowLinks, stack, onStack,
 						nextIndex, result);
@@ -171,8 +164,8 @@ public final class GLNodeGraphValidator {
 			}
 		}
 		if (!lowLinks.get(node).equals(indices.get(node))) return;
-		LinkedHashSet<GLNodeId> component = new LinkedHashSet<>();
-		GLNodeId member;
+		LinkedHashSet<T> component = new LinkedHashSet<>();
+		T member;
 		do {
 			member = stack.pop();
 			onStack.remove(member);

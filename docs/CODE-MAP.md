@@ -79,3 +79,5 @@ diff checks, not a full build.
 - Connection hit borders: `GLNodeEditor.drawConnectionHitBorder` writes a pick-only
   stroke when the visible border is transparent; the color mask is restored.
   Consumer GPU regression: EasyKnack `ConnectionPickingTest` (all bundled themes).
+
+Port dependency validation: `GLNodeTypeRegistry.currentInputs`, `GLCompositePortDependencies` and `GLNodeGraphValidator` track current-step dependencies per output; nested composites and mute bypasses preserve delayed feedback without accepting direct bypass loops. Tests: `GLCompositePortDependenciesTest`.
