@@ -91,6 +91,11 @@ public class GLNode extends GLContainer {
     public void setGroupIndicatorVisible(boolean visible){
         if(groupIndicatorVisible==visible)return;groupIndicatorVisible=visible;invalidateRecording();
     }
+    /** Override the symbol while retaining standard title spacing, clipping and theme color. */
+    protected void drawGroupIndicator(com.vingame.glswing.rendering.GLContext2D context,float x,float y,float size,java.awt.Color color){
+        context.drawUIRoundRect(x+size*.25f,y,size*.75f,size*.75f,1,1,color);
+        context.drawUIRoundRect(x,y+size*.25f,size*.75f,size*.75f,1,1,color);
+    }
     public boolean isGroupIndicatorVisible(){return groupIndicatorVisible;}
 	private boolean contentHidden;
 	private boolean muted;
@@ -486,8 +491,7 @@ public class GLNode extends GLContainer {
 			}
             if(groupIndicatorVisible){
                 float size=Math.min(16,style.titleHeight()*.55f), y=(style.titleHeight()-size)*.5f;
-                context.drawUIRoundRect(textX+size*.25f,y,size*.75f,size*.75f,1,1,style.titleText());
-                context.drawUIRoundRect(textX,y+size*.25f,size*.75f,size*.75f,1,1,style.titleText());
+                drawGroupIndicator(context,textX,y,size,style.titleText());
                 textX+=size+5;available=Math.max(0,available-size-5);
             }
             if(mirrored){

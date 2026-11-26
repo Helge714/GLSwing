@@ -81,3 +81,5 @@ diff checks, not a full build.
   Consumer GPU regression: EasyKnack `ConnectionPickingTest` (all bundled themes).
 
 Port dependency validation: `GLNodeTypeRegistry.currentInputs`, `GLCompositePortDependencies` and `GLNodeGraphValidator` track current-step dependencies per output; nested composites and mute bypasses preserve delayed feedback without accepting direct bypass loops. Tests: `GLCompositePortDependenciesTest`.
+
+Node title markers: `GLNode.drawGroupIndicator` is a protected drawing hook; Core owns title spacing and the default geometric group marker, applications own specialized symbols.

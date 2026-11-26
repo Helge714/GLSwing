@@ -2,6 +2,8 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Allow applications to customize the geometric group title indicator while retaining Core layout and theme colors.
+
 - Validate current-step dependencies per output port, allowing delayed composite inputs to participate in feedback while rejecting instantaneous bypasses.
 - Add optional dependency resolvers to the node-type registry and recursive composite analysis with public property mappings, mute routes and forwarded ports. Resolver callbacks run outside registry locks.
 - Existing node contracts remain conservative by default. The new API is additive; document schemas are unchanged.
