@@ -13,6 +13,8 @@ public final class GLSettingsPane extends GLContainer {
     private final GLScrollPane navigationScroll = new GLScrollPane(navigation);
     private final GLLabel heading = new GLLabel("");
     public GLSettingsPane() {
+        navigationScroll.setContentTracksViewportWidth(true);
+        navigationScroll.setHorizontalScrollBarPolicy(GLScrollPane.ScrollBarPolicy.NEVER);
         navigation.setItemTextProvider(p -> p.title().get());
         navigation.getSelectionModel().addSelectionListener((m, before, after) -> updatePage());
         addGL(navigationScroll); addGL(heading);
@@ -35,6 +37,8 @@ public final class GLSettingsPane extends GLContainer {
         throw new IllegalArgumentException("Unknown settings page: " + id);
     }
     public void refreshLabels() {
+        navigationScroll.setContentTracksViewportWidth(true);
+        navigationScroll.setHorizontalScrollBarPolicy(GLScrollPane.ScrollBarPolicy.NEVER);
         navigation.setItemTextProvider(p -> p.title().get()); updatePage();
     }
     private void updatePage() {
