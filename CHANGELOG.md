@@ -2,6 +2,8 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Accept the SVG DOCTYPE emitted by graphics editors without loading external DTDs or entities; internal DTD declarations remain rejected.
+
 - Support standard SVG rectangles, circles, ellipses, lines, polylines and polygons, including inherited stroke width/caps/joins, transformed outlines and shape clips.
 
 - Store group, mirrored-node and reorder symbols in shared editable SVG resources (`GLBuiltinIcons`); existing search and file icons remain SVG-based.

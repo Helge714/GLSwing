@@ -6,6 +6,14 @@ import org.junit.jupiter.api.Test;
 class SvgShapesAndStrokesTest {
     private static GLSvgDocument svg(String body){return GLSvgDocument.parse(new ByteArrayInputStream(("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\">"+body+"</svg>").getBytes(StandardCharsets.UTF_8)));}
     private static int alpha(java.awt.image.BufferedImage image,int x,int y){return image.getRGB(x,y)>>>24;}
+    @Test void editorDoctypeIsAcceptedWithoutLoadingItsExternalDtd(){
+        String xml="<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://127.0.0.1:9/unavailable.dtd\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\"><rect width=\"10\" height=\"10\"/></svg>";
+        assertEquals(1,GLSvgDocument.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))).getShapeCount());
+    }
+    @Test void internalEntityDeclarationsRemainRejected(){
+        String xml="<!DOCTYPE svg [<!ENTITY value SYSTEM \"file:///not-read\">]><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\"/>";
+        assertThrows(IllegalArgumentException.class,()->GLSvgDocument.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))));
+    }
     @Test void outlinesAndOpenPathsRetainEmptyInteriors(){
         var image=svg("<g fill=\"none\" stroke=\"black\" stroke-width=\"2\"><rect x=\"2\" y=\"2\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M5 10H15\"/></g>").rasterize(100,100);
         assertTrue(alpha(image,10,50)>200);assertTrue(alpha(image,50,50)>200);assertEquals(0,alpha(image,50,30));

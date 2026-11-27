@@ -100,7 +100,12 @@ public final class GLSvgDocument {
 			throw new IllegalArgumentException("SVG input stream must not be null");
 		try {
 			DocumentBuilderFactory factory = secureDocumentBuilderFactory();
-			Document document = factory.newDocumentBuilder().parse(stream);
+			var builder = factory.newDocumentBuilder();
+            builder.setEntityResolver((publicId,systemId)->new org.xml.sax.InputSource(new java.io.StringReader("")));
+            Document document = builder.parse(stream);
+            var type=document.getDoctype();
+            if(type!=null&&(!"svg".equals(type.getName())||(type.getInternalSubset()!=null&&!type.getInternalSubset().isBlank())))
+                throw new IllegalArgumentException("SVG internal DTD declarations are not supported");
 			return new Importer(document).importDocument();
 		} catch (ParserConfigurationException | SAXException | IOException exception) {
 			throw new IllegalArgumentException("Could not parse SVG document", exception);
@@ -247,7 +252,7 @@ public final class GLSvgDocument {
 			throws ParserConfigurationException {
 		DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
 		factory.setNamespaceAware(true);
-		factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+		factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 		factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
 		factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
 		factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
