@@ -33,6 +33,8 @@ class GLSettingsPaneTest {
   var pages=new GLSettingsPane();pages.addPage("keys",()->"Keys",editor);pages.setBounds(0,0,1,1);pages.setBounds(0,0,800,500);
   assertFalse(editor.assign("b",used));assertTrue(registry.bindings("b").isEmpty());assertEquals(0,count.get());
   assertTrue(editor.assign("b",new GLKeyBinding(KeyEvent.VK_E,0)));assertEquals(1,count.get());
+  registry.setBindings("a",List.of());registry.setBindings("b",List.of(used));
+  assertFalse(editor.resetBinding("a"));assertTrue(registry.bindings("a").isEmpty());assertEquals(List.of(used),registry.bindings("b"));
  }
 
  @Test void shortcutCaptureCanBeStartedWithKeyboardAndConsumesTheCapturedKey()throws Exception{

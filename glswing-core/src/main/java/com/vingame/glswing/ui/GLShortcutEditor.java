@@ -34,7 +34,7 @@ public final class GLShortcutEditor extends GLContainer {
         });
         assign.addActionListener(e->{if(selected()!=null){capturing=true;message.setText("");refreshLabels();requestGLFocus(assign);}});
         remove.addActionListener(e->{var a=selected();if(a!=null){registry.setBindings(a.id(),List.of());update();}});
-        reset.addActionListener(e->{var a=selected();if(a!=null){registry.reset(a.id());update();}});
+        reset.addActionListener(e->{var a=selected();if(a!=null)resetBinding(a.id());});
         resetAll.addActionListener(e->{registry.resetAll();update();});
         filter();refreshLabels();
     }
@@ -56,6 +56,15 @@ public final class GLShortcutEditor extends GLContainer {
         refreshLabels();
     }
     private void update(){capturing=false;message.setText("");changed.run();refreshLabels();}
+    public boolean resetBinding(String id){
+        var action=registry.actions().stream().filter(a->a.id().equals(id)).findFirst().orElseThrow();
+        var conflicts=action.defaults().stream().flatMap(k->registry.conflicts(id,k).stream()).distinct().toList();
+        if(!conflicts.isEmpty()){
+            message.setText(text("conflict")+" "+conflicts.stream().map(a->a.label().get()).collect(Collectors.joining(", ")));
+            return false;
+        }
+        registry.reset(id);update();return true;
+    }
     public boolean assign(String id,GLKeyBinding binding){
         var conflicts=registry.conflicts(id,binding);
         if(!conflicts.isEmpty()){
