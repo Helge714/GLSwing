@@ -103,6 +103,18 @@ public record GLTheme(GLLabelStyle labelStyle, GLButtonStyle buttonStyle,
 		return new GLTextShadow(color, offsetX, offsetY, softness, offsetSpace);
 	}
 
+    /** Absolute node/control corner radii in logical pixels. Menu/window geometry is independent. */
+    public GLTheme withCornerRadii(float nodes, float controls) {
+        if (!Float.isFinite(nodes) || nodes < 0 || !Float.isFinite(controls) || controls < 0)
+            throw new IllegalArgumentException("Corner radii must be finite and nonnegative");
+        var adjusted=values.with("node.cornerRadius",Float.toString(nodes))
+            .with("numberSpinner.cornerRadius",Float.toString(controls));
+        return new GLTheme(labelStyle,buttonStyle.withCornerRadius(controls),checkBoxStyle.withCornerRadius(controls),
+            sliderStyle.withGeometry(controls,sliderStyle.height(),sliderStyle.preferredWidth()),
+            textEditorStyle.withGeometry(controls,textEditorStyle.borderWidth(),textEditorStyle.height(),textEditorStyle.preferredWidth(),textEditorStyle.padding()),
+            menuStyle,menuBarStyle,comboBoxStyle.withGeometry(controls,comboBoxStyle.height(),comboBoxStyle.minimumWidth(),comboBoxStyle.arrowAreaWidth()),adjusted);
+    }
+
     /** Scales the original theme's node and editor radii independently; call on the unmodified base theme. */
     public GLTheme withCornerRadiusFactors(float nodes, float editors) {
         if (!Float.isFinite(nodes) || nodes < 0 || nodes > 1 || !Float.isFinite(editors) || editors < 0 || editors > 1)

@@ -336,7 +336,7 @@ public final class GLDialog implements AutoCloseable {
 					int bottom=(int)Math.ceil(softness+Math.max(0,offsetY)+2);
 					DialogPanel panel=new DialogPanel(dialogContent,clearColor,theme,localizer,
 							dialogDecoration,dialogTitle,titleHeight,dialogCornerRadius,
-							left,top,right,bottom,this::close,()->dialog);
+							left,top,right,bottom,this::close,()->dialog,GLDialog.this.background==null);
 					panel.setSharedAutoDrawable((GLAutoDrawable)ownerComponent);
 					presentation=panel;drawable=panel;horizontalOverflow=left+right;verticalOverflow=top+bottom;
 					createdDialog.setBackground(new Color(0,0,0,0));
@@ -344,7 +344,7 @@ public final class GLDialog implements AutoCloseable {
 				} else {
 					DialogCanvas canvas = new DialogCanvas(dialogContent, clearColor,
 							theme, localizer,dialogDecoration,dialogTitle,titleHeight,
-							dialogCornerRadius,this::close,()->dialog);
+							dialogCornerRadius,this::close,()->dialog,GLDialog.this.background==null);
 					canvas.setSharedAutoDrawable((GLAutoDrawable) ownerComponent);
 					presentation=canvas;drawable=canvas;
 				}
@@ -459,15 +459,16 @@ public final class GLDialog implements AutoCloseable {
 		private final GLContainer content;
 		private final Color background;
 
+		private final boolean themeBackground;
 		private final float titleHeight;
 		private DialogCanvas(GLContainer content, Color background, GLTheme theme,
 				GLLocalizer localizer,Decoration decoration,String title,float titleHeight,
-				float cornerRadius,Runnable close,java.util.function.Supplier<Window> window) {
+				float cornerRadius,Runnable close,java.util.function.Supplier<Window> window,boolean themeBackground) {
 			super(DEFAULT_ANTIALIASING_SAMPLES, 1);
-			this.titleHeight=titleHeight;
+			this.titleHeight=titleHeight;this.themeBackground=themeBackground;
 			this.content = decoration==Decoration.THEMED
 					? new ThemedDialogSurface(content,title,titleHeight,cornerRadius,background,close,window,
-							localizer.text("glswing.dialog.close")):content;
+							localizer.text("glswing.dialog.close"),themeBackground):content;
 			this.background = background;
 			setGLTheme(theme);
 			setGLLocalizer(localizer);
@@ -476,7 +477,7 @@ public final class GLDialog implements AutoCloseable {
 
 		@Override
 		protected void renderContainer(GLContext2D context) {
-			context.clear(background);
+			context.clear(themeBackground ? getGLTheme().values().getColor("palette.surface",getGLTheme().buttonStyle().background()) : background);
 			content.setBounds(0, 0, getWidth(), getHeight());
 		}
 	}
@@ -489,11 +490,11 @@ public final class GLDialog implements AutoCloseable {
 		DialogPanel(GLContainer source,Color background,GLTheme theme,GLLocalizer localizer,
 				Decoration decoration,String title,float titleHeight,float cornerRadius,
 				int left,int top,int right,int bottom,Runnable close,
-				java.util.function.Supplier<Window> window) {
+				java.util.function.Supplier<Window> window,boolean themeBackground) {
 			super(DEFAULT_ANTIALIASING_SAMPLES);this.left=left;this.top=top;this.right=right;this.bottom=bottom;
 			content=decoration==Decoration.THEMED
 					?new ThemedDialogSurface(source,title,titleHeight,cornerRadius,background,close,window,
-							localizer.text("glswing.dialog.close")):source;
+							localizer.text("glswing.dialog.close"),themeBackground):source;
 			setOpaque(false);setGLTheme(theme);setGLLocalizer(localizer);addGL(content);
 		}
 		@Override protected void render(GLContext2D context) {
@@ -505,13 +506,14 @@ public final class GLDialog implements AutoCloseable {
 	private static final class ThemedDialogSurface extends GLContainer {
 		private final GLContainer content;
 		private final DialogTitleBar titleBar;
+        private final boolean themeBackground;
 		private final DialogCloseButton close;
 		private final float titleHeight;
 		private final float cornerRadius;
 		private final Color background;
 		ThemedDialogSurface(GLContainer content,String title,float titleHeight,float cornerRadius,Color background,Runnable closeAction,
-				java.util.function.Supplier<Window> window,String closeToolTip) {
-			this.content=content;this.titleHeight=titleHeight;this.cornerRadius=cornerRadius;this.background=background;
+				java.util.function.Supplier<Window> window,String closeToolTip,boolean themeBackground) {
+			this.content=content;this.titleHeight=titleHeight;this.cornerRadius=cornerRadius;this.background=background;this.themeBackground=themeBackground;
 			titleBar=new DialogTitleBar(title,window,cornerRadius);
 			close=new DialogCloseButton(cornerRadius);close.setToolTipText(closeToolTip);close.addActionListener(e->closeAction.run());
 			addGL(titleBar);addGL(content);addGL(close);
@@ -521,6 +523,7 @@ public final class GLDialog implements AutoCloseable {
 			content.setBounds(0,titleHeight,w,Math.max(0,h-titleHeight));
 		}
 		@Override protected void record(GLContext2D context) {
+			Color background=themeBackground?getGLTheme().values().getColor("palette.surface",getGLTheme().buttonStyle().background()):this.background;
 			var values=getGLTheme().values();float softness=Math.max(0,values.getFloat("dialog.shadow.softness",12));
 			Color shadow=values.getColor("dialog.shadow.color");
 			if(softness>0&&shadow.getAlpha()>0)context.drawUIRoundRectShadow(0,0,getWidth(),getHeight(),

@@ -36,6 +36,22 @@ public final class GLShortcutRegistry {
         values.forEach((id,list)->{action(id);copy.put(id,List.copyOf(list));});
         overrides.clear();overrides.putAll(copy);
     }
+    /** Transfers just the chosen chords; unrelated aliases on conflicting actions remain assigned. */
+    public void replaceConflicts(String id,List<GLKeyBinding> bindings){
+        action(id);var copy=List.copyOf(bindings);
+        var displaced=new LinkedHashMap<String,List<GLKeyBinding>>();
+        for(var key:copy)for(var other:conflicts(id,key)){
+            var retained=new ArrayList<>(displaced.getOrDefault(other.id(),bindings(other.id())));
+            retained.removeAll(copy);displaced.put(other.id(),List.copyOf(retained));
+        }
+        displaced.forEach(this::setBindings);setBindings(id,copy);
+    }
+    public static boolean isSystemBinding(GLKeyBinding key){
+        int alt=java.awt.event.InputEvent.ALT_DOWN_MASK,ctrl=java.awt.event.InputEvent.CTRL_DOWN_MASK;
+        return key.modifiers()==alt&&(key.keyCode()==java.awt.event.KeyEvent.VK_F4||key.keyCode()==java.awt.event.KeyEvent.VK_TAB)
+            ||key.modifiers()==(ctrl|alt)&&key.keyCode()==java.awt.event.KeyEvent.VK_DELETE;
+    }
+    public boolean isSystemAction(String id){return action(id).defaults().stream().anyMatch(GLShortcutRegistry::isSystemBinding);}
     public GLInputMap inputMap() {
         var keys=new LinkedHashMap<>(base.getKeyBindings());
         for(var a:actions.values())keys.put(a.id(),bindings(a.id()));

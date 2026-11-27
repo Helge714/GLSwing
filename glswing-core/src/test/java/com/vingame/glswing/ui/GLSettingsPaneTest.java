@@ -37,15 +37,25 @@ class GLSettingsPaneTest {
   assertFalse(editor.resetBinding("a"));assertTrue(registry.bindings("a").isEmpty());assertEquals(List.of(used),registry.bindings("b"));
  }
 
- @Test void shortcutCaptureCanBeStartedWithKeyboardAndConsumesTheCapturedKey()throws Exception{
-  var r=new GLShortcutRegistry(GLInputMaps.DEFAULT);r.register("test",()->"Test","node",List.of());
-  var editor=new GLShortcutEditor(r,()->{});var field=GLShortcutEditor.class.getDeclaredField("assign");field.setAccessible(true);var button=(GLButton)field.get(editor);
-  var source=new java.awt.Canvas();
-  button.keyPressed(new GLKeyEvent(new java.awt.event.KeyEvent(source,KeyEvent.KEY_PRESSED,0,0,KeyEvent.VK_SPACE,' ')));
-  button.keyReleased(new GLKeyEvent(new java.awt.event.KeyEvent(source,KeyEvent.KEY_RELEASED,0,0,KeyEvent.VK_SPACE,' ')));
-  assertTrue(button.isKeyboardInputExclusive());
-  var captured=new GLKeyEvent(new java.awt.event.KeyEvent(source,KeyEvent.KEY_PRESSED,0,0,KeyEvent.VK_K,'k'));
-  button.keyPressed(captured);assertTrue(captured.isConsumed());assertEquals(List.of(new GLKeyBinding(KeyEvent.VK_K,0)),r.bindings("test"));assertFalse(button.isKeyboardInputExclusive());
+ @Test void shortcutFieldDefersCommitUntilEnterOrFocusLossAndEscapeCancels(){
+  var values=new java.util.ArrayList<GLKeyBinding>();var cancelled=new java.util.concurrent.atomic.AtomicInteger();
+  var field=new GLShortcutField("Old",values::add,cancelled::incrementAndGet);assertNull(field.candidate());assertTrue(field.isKeyboardInputExclusive());
+  field.keyPressed(key(KeyEvent.VK_K));assertTrue(values.isEmpty());field.keyPressed(key(KeyEvent.VK_ENTER));assertEquals(1,values.size());
+  field.focusLost();assertEquals(1,values.size());
+  var blur=new GLShortcutField("Old",values::add,cancelled::incrementAndGet);blur.focusGained();blur.keyPressed(key(KeyEvent.VK_J));blur.focusLost();assertEquals(2,values.size());
+  var cancel=new GLShortcutField("Old",values::add,cancelled::incrementAndGet);cancel.keyPressed(key(KeyEvent.VK_K));cancel.keyPressed(key(KeyEvent.VK_ESCAPE));assertEquals(2,values.size());assertEquals(1,cancelled.get());
+ }
+ private static GLKeyEvent key(int code){return new GLKeyEvent(new KeyEvent(new java.awt.Canvas(),KeyEvent.KEY_PRESSED,0,0,code,KeyEvent.CHAR_UNDEFINED));}
+ @Test void confirmedConflictTransfersOnlyThatChordAndDecliningKeepsEverything()throws Exception{
+  javax.swing.SwingUtilities.invokeAndWait(()->{
+   var r=new GLShortcutRegistry(GLInputMaps.DEFAULT);var first=new GLKeyBinding(KeyEvent.VK_A,0);var second=new GLKeyBinding(KeyEvent.VK_B,0);
+   r.register("old",()->"Old","node",List.of(first,second));r.register("new",()->"New","node",List.of());
+   var editor=new GLShortcutEditor(r,()->{});editor.setConflictResolver((keys,conflicts)->java.util.concurrent.CompletableFuture.completedFuture(false));
+   assertFalse(editor.requestAssignment("new",first).toCompletableFuture().join());assertEquals(List.of(first,second),r.bindings("old"));
+   editor.setConflictResolver((keys,conflicts)->java.util.concurrent.CompletableFuture.completedFuture(true));assertTrue(editor.requestAssignment("new",first).toCompletableFuture().join());
+   assertEquals(List.of(second),r.bindings("old"));assertEquals(List.of(first),r.bindings("new"));
+   assertFalse(editor.requestAssignment("new",new GLKeyBinding(KeyEvent.VK_F4,java.awt.event.InputEvent.ALT_DOWN_MASK)).toCompletableFuture().join());
+  });
  }
 
 }

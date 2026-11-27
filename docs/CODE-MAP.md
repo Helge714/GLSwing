@@ -88,4 +88,4 @@ Editable standard icons: `rendering/GLBuiltinIcons` caches SVG assets under `src
 
 SVG importing: `rendering/GLSvgDocument.elementPath` handles standard geometric elements; stroke outlines are expanded before transforms and clipped with fills. Tests: `SvgShapesAndStrokesTest`, `GLBuiltinIconsTest` and existing `SvgResourceTest` GPU coverage.
 
-Settings: `ui/GLSettingsPane` owns category navigation; `input/GLShortcutRegistry` owns defaults, contextual conflicts and overrides; `ui/GLShortcutEditor` captures/searches bindings. Applications own persistence and action labels. `GLTheme.withCornerRadiusFactors` scales node/editor geometry from the original theme.
+Settings: `ui/GLSettingsPane` owns category navigation; `input/GLShortcutRegistry` owns defaults, contextual conflicts and overrides; `ui/GLShortcutEditor` captures/searches bindings and confirms conflict transfers; `ui/GLShortcutField` owns inline keyboard capture. Applications own persistence and action labels. `GLTheme.withCornerRadii` sets absolute logical-pixel node/control radii; the factor API remains available. Inherited `GLDialog` backgrounds resolve the current theme each render.

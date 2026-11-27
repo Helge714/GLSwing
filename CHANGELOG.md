@@ -2,6 +2,10 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Set independent node/control corner radii in logical pixels with `GLTheme.withCornerRadii`; existing relative-factor API remains available.
+- Keep inherited dialog backgrounds synchronized with live themes while preserving explicit background overrides.
+- Edit shortcut chords inline with a grey previous binding, Enter/focus-loss commit and Escape cancellation. Confirm conflicts to transfer a chord without removing unrelated aliases; mark reserved system bindings read-only.
+
 - Add reusable settings navigation, contextual shortcut editing with conflict detection, and independent theme-relative node/control corner factors.
 - Add the configurable node-mirror action (Alt+M), including context-menu hints.
 
