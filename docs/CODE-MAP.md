@@ -82,7 +82,7 @@ diff checks, not a full build.
 
 Port dependency validation: `GLNodeTypeRegistry.currentInputs`, `GLCompositePortDependencies` and `GLNodeGraphValidator` track current-step dependencies per output; nested composites and mute bypasses preserve delayed feedback without accepting direct bypass loops. Tests: `GLCompositePortDependenciesTest`.
 
-Node title markers: `GLNode.drawGroupIndicator` is a protected drawing hook; Core owns title spacing and the default geometric group marker, applications own specialized symbols.
+Node title markers: `node.titleIconSize` controls group/mirror size in logical pixels independently of title height (`GLNodeTitleIconSizeTest`). `GLNode.drawGroupIndicator` is a protected drawing hook; Core owns title spacing and the default geometric group marker, applications own specialized symbols.
 
 Editable standard icons: `rendering/GLBuiltinIcons` caches SVG assets under `src/main/resources/com/vingame/glswing/icons`; node group/mirror indicators and consumer reorder buttons share these assets. The renderer’s analytic control primitives remain separate.
 

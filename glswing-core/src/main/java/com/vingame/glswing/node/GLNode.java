@@ -95,6 +95,13 @@ public class GLNode extends GLContainer {
     protected void drawGroupIndicator(com.vingame.glswing.rendering.GLContext2D context,float x,float y,float size,java.awt.Color color){
         context.drawUIIcon(com.vingame.glswing.rendering.GLBuiltinIcons.GROUP.icon(),x,y,size,size,color);
     }
+    /** Title marker size in logical pixels, independent of the title height. */
+    protected float titleIconSize() {
+        float size = getGLTheme().values().getFloat("node.titleIconSize", 16);
+        if (!Float.isFinite(size) || size <= 0)
+            throw new IllegalArgumentException("node.titleIconSize must be finite and positive");
+        return size;
+    }
     public boolean isGroupIndicatorVisible(){return groupIndicatorVisible;}
 	private boolean contentHidden;
 	private boolean muted;
@@ -490,12 +497,12 @@ public class GLNode extends GLContainer {
 				available = Math.max(0, available - hitSize);
 			}
             if(groupIndicatorVisible){
-                float size=Math.min(16,style.titleHeight()*.55f), y=(style.titleHeight()-size)*.5f;
+                float size=titleIconSize(), y=(style.titleHeight()-size)*.5f;
                 drawGroupIndicator(context,textX,y,size,style.titleText());
                 textX+=size+5;available=Math.max(0,available-size-5);
             }
             if(mirrored){
-                float size=Math.min(16,style.titleHeight()*.55f),y=(style.titleHeight()-size)*.5f;
+                float size=titleIconSize(),y=(style.titleHeight()-size)*.5f;
                 var color=getGLTheme().values().getColor("node.mirrorIndicator",style.titleText());
                 context.drawUIIcon(com.vingame.glswing.rendering.GLBuiltinIcons.MIRRORED.icon(),textX,y,size,size,color);
                 textX+=size+5;available=Math.max(0,available-size-5);

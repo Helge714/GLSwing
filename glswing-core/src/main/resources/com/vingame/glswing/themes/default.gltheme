@@ -501,6 +501,8 @@ nodeEditor.marqueeBorderWidth=1
 node.cornerRadius=6
 node.borderWidth=1.5
 node.titleHeight=28
+# Logical pixels; group and mirror title icons do not scale with title height.
+node.titleIconSize=16
 node.shadowSoftness=12
 node.shadowOffsetX=0
 node.shadowOffsetY=2

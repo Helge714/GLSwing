@@ -281,6 +281,7 @@ node.portHover=COLOR, "Value of the node.portHover theme property."
 node.cornerRadius=NUMBER, "Value of the node.cornerRadius theme property."
 node.borderWidth=NUMBER, "Value of the node.borderWidth theme property."
 node.titleHeight=NUMBER, "Value of the node.titleHeight theme property."
+node.titleIconSize=NUMBER, "Group and mirror title icon size in logical pixels, independent of title height."
 node.collapseChevronSize=NUMBER, "Visual size of the collapsed-node Chevron.", min=3, max=64
 node.collapseChevronHitSize=NUMBER, "Width reserved for the collapsed-node Chevron and its pointer target.", min=12, max=96
 node.collapseChevronWidth=NUMBER, "Screen-space stroke width of the collapsed-node Chevron.", min=0.5, max=16

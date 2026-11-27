@@ -2,6 +2,8 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Size group and mirrored-node title icons independently of title height with `node.titleIconSize` (16 logical pixels by default).
+
 - Accept the SVG DOCTYPE emitted by graphics editors without loading external DTDs or entities; internal DTD declarations remain rejected.
 
 - Support standard SVG rectangles, circles, ellipses, lines, polylines and polygons, including inherited stroke width/caps/joins, transformed outlines and shape clips.
