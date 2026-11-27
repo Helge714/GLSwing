@@ -74,14 +74,14 @@ public final class GLShortcutEditor extends GLContainer {
             if(Set.of(KeyEvent.VK_SHIFT,KeyEvent.VK_CONTROL,KeyEvent.VK_ALT,KeyEvent.VK_META,KeyEvent.VK_ALT_GRAPH).contains(key))return;
             var a=selected();if(a!=null)assign(a.id(),GLKeyBinding.from(e.getOriginalEvent()));
         }
-        @Override protected void controlKeyReleased(GLKeyEvent e){e.consume();}
+        @Override protected void controlKeyReleased(GLKeyEvent e){if(capturing)e.consume();else super.controlKeyReleased(e);}
         @Override protected void controlFocusChanged(boolean focused){super.controlFocusChanged(focused);if(!focused){capturing=false;refreshLabels();}}
     }
     @Override protected void localizerChanged(){super.localizerChanged();if(registry!=null){refreshLabels();filter();}}
     @Override protected void record(GLContext2D c) { }
     @Override protected void resized(float w,float h){
         searchLabel.setBounds(0,0,150,28);search.setBounds(160,0,Math.max(1,w-160),28);
-        actionHeader.setBounds(8,36,w*.48f-12,24);contextHeader.setBounds(w*.49f,36,w*.2f-8,24);bindingHeader.setBounds(w*.7f,36,w*.3f-8,24);
+        actionHeader.setBounds(8,36,Math.max(1,w*.48f-12),24);contextHeader.setBounds(w*.49f,36,Math.max(1,w*.2f-8),24);bindingHeader.setBounds(w*.7f,36,Math.max(1,w*.3f-8),24);
         scroll.setBounds(0,64,w,Math.max(1,h-154));
         float gap=8,width=Math.max(1,(w-gap*3)/4),y=Math.max(80,h-78);
         assign.setBounds(0,y,width,28);remove.setBounds(width+gap,y,width,28);
