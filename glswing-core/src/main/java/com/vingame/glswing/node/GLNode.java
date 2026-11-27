@@ -1142,6 +1142,7 @@ public class GLNode extends GLContainer {
 		setAccelerator(extractCompositeMenuItem, GLInputActions.NODE_EXTRACT_COMPOSITE);
 		setAccelerator(hideMenuItem, GLInputActions.NODE_TOGGLE_HIDDEN);
 		setAccelerator(muteMenuItem, GLInputActions.NODE_TOGGLE_MUTED);
+        setAccelerator(mirrorMenuItem, GLInputActions.NODE_TOGGLE_MIRRORED);
 		setAccelerator(deleteNodeMenuItem, GLInputActions.NODE_DELETE);
 	}
 
@@ -1153,6 +1154,7 @@ public class GLNode extends GLContainer {
 	}
 
 	@Override protected void inputMapChanged() {
+        if (contextMenu != null) contextMenu.setGLInputMap(getGLInputMap());
 		updateContextMenuAccelerators();
 	}
 

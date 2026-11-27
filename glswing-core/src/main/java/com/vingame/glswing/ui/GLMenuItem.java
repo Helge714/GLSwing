@@ -198,6 +198,18 @@ public class GLMenuItem extends GLControl {
 	}
 
 	/** Sets display text such as {@code Ctrl+S}; shortcut dispatch remains external. */
+    private String shortcutAction;
+    /** Binds the displayed shortcut to a semantic input-map action without replacing the menu listener. */
+    public final void setShortcutAction(String id) {
+        shortcutAction = java.util.Objects.requireNonNull(id);
+        updateShortcutHint();
+    }
+    private void updateShortcutHint() {
+        if (shortcutAction == null) return;
+        setAcceleratorText(getGLInputMap().getKeyBindings(shortcutAction).stream()
+            .map(com.vingame.glswing.input.GLKeyBinding::toDisplayString).collect(java.util.stream.Collectors.joining(" / ")));
+    }
+
 	public final void setAcceleratorText(String text) {
 		text = requireText(text);
 		if (acceleratorText.equals(text))
@@ -413,7 +425,7 @@ public class GLMenuItem extends GLControl {
 	}
 
 	@Override protected void localizerChanged() { applyAction(); }
-	@Override protected void inputMapChanged() { applyAction(); }
+	@Override protected void inputMapChanged() { applyAction(); updateShortcutHint(); }
 
 	final void setOwnerMenu(GLPopupMenu menu) {
 		if (menu != null && ownerMenu != null && ownerMenu != menu)

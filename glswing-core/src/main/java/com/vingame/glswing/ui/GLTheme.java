@@ -103,6 +103,23 @@ public record GLTheme(GLLabelStyle labelStyle, GLButtonStyle buttonStyle,
 		return new GLTextShadow(color, offsetX, offsetY, softness, offsetSpace);
 	}
 
+    /** Scales the original theme's node and editor radii independently; call on the unmodified base theme. */
+    public GLTheme withCornerRadiusFactors(float nodes, float editors) {
+        if (!Float.isFinite(nodes) || nodes < 0 || nodes > 1 || !Float.isFinite(editors) || editors < 0 || editors > 1)
+            throw new IllegalArgumentException("Corner factors must be between zero and one");
+        var adjusted = values.with("node.cornerRadius", Float.toString(values.getFloat("node.cornerRadius", 9) * nodes));
+        for (String key : java.util.List.of("numberSpinner.cornerRadius"))
+            adjusted = adjusted.with(key, Float.toString(values.getFloat(key, buttonStyle.cornerRadius()) * editors));
+        return new GLTheme(labelStyle, buttonStyle.withCornerRadius(buttonStyle.cornerRadius() * editors),
+            checkBoxStyle.withCornerRadius(checkBoxStyle.cornerRadius() * editors),
+            sliderStyle.withGeometry(sliderStyle.cornerRadius() * editors, sliderStyle.height(), sliderStyle.preferredWidth()),
+            textEditorStyle.withGeometry(textEditorStyle.cornerRadius() * editors, textEditorStyle.borderWidth(),
+                textEditorStyle.height(), textEditorStyle.preferredWidth(), textEditorStyle.padding()),
+            menuStyle, menuBarStyle,
+            comboBoxStyle.withGeometry(comboBoxStyle.cornerRadius() * editors, comboBoxStyle.height(), comboBoxStyle.minimumWidth(), comboBoxStyle.arrowAreaWidth()),
+            adjusted);
+    }
+
 	/**
 	 * Applies one corner radius to every rounded control family in this theme.
 	 * Labels remain unchanged because they do not draw themed geometry.

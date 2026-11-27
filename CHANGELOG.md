@@ -2,6 +2,9 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Add reusable settings navigation, contextual shortcut editing with conflict detection, and independent theme-relative node/control corner factors.
+- Add the configurable node-mirror action (Alt+M), including context-menu hints.
+
 - Size group and mirrored-node title icons independently of title height with `node.titleIconSize` (16 logical pixels by default).
 
 - Accept the SVG DOCTYPE emitted by graphics editors without loading external DTDs or entities; internal DTD declarations remain rejected.

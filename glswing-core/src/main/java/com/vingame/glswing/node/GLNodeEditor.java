@@ -1121,6 +1121,11 @@ public class GLNodeEditor extends GLContainer
 				&& editingActions.canToggleHidden()) {
 			editingActions.toggleHidden(); event.consume(); return;
 		}
+        if (editingActions != null && !selectedNodes.isEmpty()
+                && getGLInputMap().matches(GLInputActions.NODE_TOGGLE_MIRRORED, event)
+                && editingActions.canMirror()) {
+            editingActions.toggleMirrored(); event.consume(); return;
+        }
 		if (editingActions != null && !selectedNodes.isEmpty()
 				&& getGLInputMap().matches(GLInputActions.NODE_TOGGLE_MUTED, event)
 				&& editingActions.canToggleMuted()) {

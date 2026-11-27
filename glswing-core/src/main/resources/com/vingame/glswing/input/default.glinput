@@ -85,3 +85,5 @@ key.node.toggle-muted=M
 modifier.node.toggle-selection=SHIFT
 modifier.node.horizontal-wheel=CTRL
 modifier.node.vertical-wheel=SHIFT
+
+key.node.toggle-mirrored=ALT+M

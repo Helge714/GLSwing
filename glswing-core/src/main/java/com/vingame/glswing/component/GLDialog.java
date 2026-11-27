@@ -159,6 +159,7 @@ public final class GLDialog implements AutoCloseable {
 			throw new IllegalArgumentException("Dialog owner must not be null");
 		if (state != State.NEW)
 			throw new IllegalStateException("A GLDialog instance can only be shown once");
+		if (!content.hasExplicitGLInputMap()) content.setGLInputMap(owner.getGLInputMap());
 		GLParent root = root(owner);
 		if (root instanceof GLFrame frame)
 			root = frame.getGLCanvas();

@@ -91,6 +91,7 @@ public final class GLInputActions {
 	public static final String NODE_OPEN_COMPOSITE = "node.open-composite";
 	public static final String NODE_MOVE = "node.move-selection";
 	public static final String NODE_TOGGLE_HIDDEN = "node.toggle-hidden";
+	public static final String NODE_TOGGLE_MIRRORED = "node.toggle-mirrored";
 	public static final String NODE_TOGGLE_MUTED = "node.toggle-muted";
 	public static final String NODE_TOGGLE_SELECTION = "node.toggle-selection";
 	public static final String NODE_HORIZONTAL_WHEEL = "node.horizontal-wheel";

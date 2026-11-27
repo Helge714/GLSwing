@@ -87,3 +87,5 @@ Node title markers: `node.titleIconSize` controls group/mirror size in logical p
 Editable standard icons: `rendering/GLBuiltinIcons` caches SVG assets under `src/main/resources/com/vingame/glswing/icons`; node group/mirror indicators and consumer reorder buttons share these assets. The renderer’s analytic control primitives remain separate.
 
 SVG importing: `rendering/GLSvgDocument.elementPath` handles standard geometric elements; stroke outlines are expanded before transforms and clipped with fills. Tests: `SvgShapesAndStrokesTest`, `GLBuiltinIconsTest` and existing `SvgResourceTest` GPU coverage.
+
+Settings: `ui/GLSettingsPane` owns category navigation; `input/GLShortcutRegistry` owns defaults, contextual conflicts and overrides; `ui/GLShortcutEditor` captures/searches bindings. Applications own persistence and action labels. `GLTheme.withCornerRadiusFactors` scales node/editor geometry from the original theme.
