@@ -6,6 +6,14 @@ import com.vingame.glswing.input.*;
 import java.util.*;
 import java.awt.event.KeyEvent;
 class GLSettingsPaneTest {
+ @org.junit.jupiter.api.Test void guiRoundingIncludesMenusAndSurfacesWithoutChangingNodes(){
+  var theme=GLTheme.DEFAULT.withCornerRadii(3,12);
+  assertEquals(3,theme.values().getFloat("node.cornerRadius",-1));
+  assertEquals(12,theme.menuStyle().cornerRadius());
+  assertEquals(12,theme.menuBarStyle().itemCornerRadius());
+  for(String key:java.util.List.of("numberSpinner.cornerRadius","scrollBar.cornerRadius","scrollPane.cornerRadius","list.cornerRadius","tabbedPane.cornerRadius","layoutGroup.cornerRadius","fileDialog.commandBar.cornerRadius","dialog.cornerRadius"))assertEquals(12,theme.values().getFloat(key,-1),key);
+ }
+
  @Test void navigationRetainsEachPageAndItsContent(){
   var pane=new GLSettingsPane();var a=new GLTextEditor("kept");var b=new GLTextEditor("other");
   pane.addPage("a",()->"First",a);pane.addPage("b",()->"Second",b);pane.setBounds(0,0,800,500);

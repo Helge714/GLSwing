@@ -336,7 +336,7 @@ public final class GLDialog implements AutoCloseable {
 					int bottom=(int)Math.ceil(softness+Math.max(0,offsetY)+2);
 					DialogPanel panel=new DialogPanel(dialogContent,clearColor,theme,localizer,
 							dialogDecoration,dialogTitle,titleHeight,dialogCornerRadius,
-							left,top,right,bottom,this::close,()->dialog,GLDialog.this.background==null);
+							left,top,right,bottom,this::close,()->dialog,GLDialog.this.background==null,GLDialog.this.cornerRadius==null);
 					panel.setSharedAutoDrawable((GLAutoDrawable)ownerComponent);
 					presentation=panel;drawable=panel;horizontalOverflow=left+right;verticalOverflow=top+bottom;
 					createdDialog.setBackground(new Color(0,0,0,0));
@@ -344,7 +344,7 @@ public final class GLDialog implements AutoCloseable {
 				} else {
 					DialogCanvas canvas = new DialogCanvas(dialogContent, clearColor,
 							theme, localizer,dialogDecoration,dialogTitle,titleHeight,
-							dialogCornerRadius,this::close,()->dialog,GLDialog.this.background==null);
+							dialogCornerRadius,this::close,()->dialog,GLDialog.this.background==null,GLDialog.this.cornerRadius==null);
 					canvas.setSharedAutoDrawable((GLAutoDrawable) ownerComponent);
 					presentation=canvas;drawable=canvas;
 				}
@@ -463,12 +463,12 @@ public final class GLDialog implements AutoCloseable {
 		private final float titleHeight;
 		private DialogCanvas(GLContainer content, Color background, GLTheme theme,
 				GLLocalizer localizer,Decoration decoration,String title,float titleHeight,
-				float cornerRadius,Runnable close,java.util.function.Supplier<Window> window,boolean themeBackground) {
+				float cornerRadius,Runnable close,java.util.function.Supplier<Window> window,boolean themeBackground,boolean themeRadius) {
 			super(DEFAULT_ANTIALIASING_SAMPLES, 1);
 			this.titleHeight=titleHeight;this.themeBackground=themeBackground;
 			this.content = decoration==Decoration.THEMED
 					? new ThemedDialogSurface(content,title,titleHeight,cornerRadius,background,close,window,
-							localizer.text("glswing.dialog.close"),themeBackground):content;
+							localizer.text("glswing.dialog.close"),themeBackground,themeRadius):content;
 			this.background = background;
 			setGLTheme(theme);
 			setGLLocalizer(localizer);
@@ -490,11 +490,11 @@ public final class GLDialog implements AutoCloseable {
 		DialogPanel(GLContainer source,Color background,GLTheme theme,GLLocalizer localizer,
 				Decoration decoration,String title,float titleHeight,float cornerRadius,
 				int left,int top,int right,int bottom,Runnable close,
-				java.util.function.Supplier<Window> window,boolean themeBackground) {
+				java.util.function.Supplier<Window> window,boolean themeBackground,boolean themeRadius) {
 			super(DEFAULT_ANTIALIASING_SAMPLES);this.left=left;this.top=top;this.right=right;this.bottom=bottom;
 			content=decoration==Decoration.THEMED
 					?new ThemedDialogSurface(source,title,titleHeight,cornerRadius,background,close,window,
-							localizer.text("glswing.dialog.close"),themeBackground):source;
+							localizer.text("glswing.dialog.close"),themeBackground,themeRadius):source;
 			setOpaque(false);setGLTheme(theme);setGLLocalizer(localizer);addGL(content);
 		}
 		@Override protected void render(GLContext2D context) {
@@ -510,19 +510,22 @@ public final class GLDialog implements AutoCloseable {
 		private final DialogCloseButton close;
 		private final float titleHeight;
 		private final float cornerRadius;
+        private final boolean themeRadius;
 		private final Color background;
 		ThemedDialogSurface(GLContainer content,String title,float titleHeight,float cornerRadius,Color background,Runnable closeAction,
-				java.util.function.Supplier<Window> window,String closeToolTip,boolean themeBackground) {
-			this.content=content;this.titleHeight=titleHeight;this.cornerRadius=cornerRadius;this.background=background;this.themeBackground=themeBackground;
+				java.util.function.Supplier<Window> window,String closeToolTip,boolean themeBackground,boolean themeRadius) {
+			this.content=content;this.titleHeight=titleHeight;this.cornerRadius=cornerRadius;this.background=background;this.themeBackground=themeBackground;this.themeRadius=themeRadius;
 			titleBar=new DialogTitleBar(title,window,cornerRadius);
-			close=new DialogCloseButton(cornerRadius);close.setToolTipText(closeToolTip);close.addActionListener(e->closeAction.run());
+			close=new DialogCloseButton(cornerRadius,themeRadius);close.setToolTipText(closeToolTip);close.addActionListener(e->closeAction.run());
 			addGL(titleBar);addGL(content);addGL(close);
 		}
 		@Override protected void resized(float w,float h) {
 			titleBar.setBounds(0,0,w,titleHeight);close.setBounds(Math.max(0,w-titleHeight),0,titleHeight,titleHeight);
 			content.setBounds(0,titleHeight,w,Math.max(0,h-titleHeight));
 		}
+        private float radius(){return themeRadius?getGLTheme().values().getFloat("dialog.cornerRadius",10):cornerRadius;}
 		@Override protected void record(GLContext2D context) {
+            float cornerRadius=radius();
 			Color background=themeBackground?getGLTheme().values().getColor("palette.surface",getGLTheme().buttonStyle().background()):this.background;
 			var values=getGLTheme().values();float softness=Math.max(0,values.getFloat("dialog.shadow.softness",12));
 			Color shadow=values.getColor("dialog.shadow.color");
@@ -542,7 +545,7 @@ public final class GLDialog implements AutoCloseable {
 			float inset=Math.min(border,Math.min(getWidth(),getHeight())/2);
 			context.beginUIRoundedClip(inset,inset,Math.max(.001f,getWidth()-inset*2),
 					Math.max(.001f,getHeight()-inset*2),
-					com.vingame.glswing.rendering.GLCornerRadii.all(Math.max(0,cornerRadius-inset)));
+					com.vingame.glswing.rendering.GLCornerRadii.all(Math.max(0,radius()-inset)));
 			try {super.renderChildren(context);} finally {context.endClip();}
 		}
 	}
@@ -582,7 +585,8 @@ public final class GLDialog implements AutoCloseable {
 	/** Flat title-bar target matching native Windows close-button behavior. */
 	private static final class DialogCloseButton extends GLButton {
 		private final float outerRadius;
-		DialogCloseButton(float outerRadius) {super("");this.outerRadius=outerRadius;}
+        private final boolean themeRadius;
+		DialogCloseButton(float outerRadius,boolean themeRadius) {super("");this.outerRadius=outerRadius;this.themeRadius=themeRadius;}
 		@Override protected void controlStateChanged(GLControlState oldState,GLControlState newState) {
 			super.controlStateChanged(oldState,newState);invalidateRecording();
 		}
@@ -593,7 +597,7 @@ public final class GLDialog implements AutoCloseable {
 			GLControlState state=getControlState();boolean active=state==GLControlState.HOVERED
 					|| state==GLControlState.PRESSED || isFocused();
 			com.vingame.glswing.rendering.GLCornerRadii hitShape=
-					new com.vingame.glswing.rendering.GLCornerRadii(0,outerRadius,0,0);
+					new com.vingame.glswing.rendering.GLCornerRadii(0,themeRadius?getGLTheme().values().getFloat("dialog.cornerRadius",10):outerRadius,0,0);
 			context.addUIHitArea(0,0,getWidth(),getHeight());
 			if(active) {
 				String key=state==GLControlState.PRESSED?"dialog.close.pressed":"dialog.close.hover";

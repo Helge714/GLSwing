@@ -2,6 +2,8 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Apply general GUI radii to menus, lists, tabs, scroll surfaces, layout groups and themed dialogs while retaining independent node radii. Inherited dialog clipping and close-button corners follow live theme changes; explicit radius overrides stay fixed.
+
 - Set independent node/control corner radii in logical pixels with `GLTheme.withCornerRadii`; existing relative-factor API remains available.
 - Keep inherited dialog backgrounds synchronized with live themes while preserving explicit background overrides.
 - Edit shortcut chords inline with a grey previous binding, Enter/focus-loss commit and Escape cancellation. Confirm conflicts to transfer a chord without removing unrelated aliases; mark reserved system bindings read-only.
