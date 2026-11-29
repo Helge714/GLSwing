@@ -35,17 +35,7 @@
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version>
-                <executions><execution><id>package-build-identity</id><phase>prepare-package</phase><goals><goal>exec</goal></goals>
-                    <configuration><executable>${java.home}/bin/java</executable><arguments>
-                        <argument>${project.basedir}/../scripts/BuildMetadata.java</argument>
-                        <argument>${project.basedir}/..</argument>
-                        <argument>${project.build.outputDirectory}/META-INF/glswing/build.properties</argument>
-                        <argument>${project.version}</argument><argument>${project.artifactId}</argument>
-                    </arguments></configuration>
-                </execution></executions>
-            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -60,6 +50,25 @@
                         </manifestEntries>
                     </archive>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version>
+                <executions><execution><id>package-build-identity</id><phase>prepare-package</phase><goals><goal>exec</goal></goals>
+                    <configuration><executable>${java.home}/bin/java</executable><arguments>
+                        <argument>${project.basedir}/../scripts/BuildMetadata.java</argument>
+                        <argument>${project.basedir}/..</argument>
+                        <argument>${project.build.outputDirectory}/META-INF/glswing/build.properties</argument>
+                        <argument>${project.version}</argument><argument>${project.artifactId}</argument>
+                    </arguments></configuration>
+                </execution><execution><id>validate-built-jar</id><phase>package</phase><goals><goal>exec</goal></goals>
+                    <configuration><executable>${java.home}/bin/java</executable><arguments>
+                        <argument>${project.basedir}/../scripts/VerifyJar.java</argument>
+                        <argument>${project.build.directory}/${project.build.finalName}.jar</argument>
+                        <argument>${project.build.outputDirectory}</argument><argument>${project.basedir}/src/main/java</argument>
+                        <argument>META-INF/glswing/build.properties</argument>
+                        <argument>com/vingame/glswing/themes/default.gltheme</argument>
+                    </arguments></configuration>
+                </execution></executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

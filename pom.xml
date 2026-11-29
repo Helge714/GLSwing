@@ -53,6 +53,8 @@
     </modules>
 
     <properties>
+        <java.output>maven-classes</java.output>
+        <java.testOutput>maven-test-classes</java.testOutput>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>17</maven.compiler.release>
@@ -80,6 +82,9 @@
     </dependencyManagement>
 
     <profiles>
+        <profile><id>eclipse-output</id><activation><property><name>m2e.version</name></property></activation>
+            <properties><java.output>classes</java.output><java.testOutput>test-classes</java.testOutput></properties>
+        </profile>
         <profile>
             <id>central</id>
             <properties><central.skipUpload>true</central.skipUpload><central.skipPublishing>false</central.skipPublishing></properties>
@@ -100,6 +105,8 @@
         </profile>
     </profiles>
     <build>
+        <outputDirectory>${project.build.directory}/${java.output}</outputDirectory>
+        <testOutputDirectory>${project.build.directory}/${java.testOutput}</testOutputDirectory>
         <pluginManagement>
             <plugins>
                 <plugin>
@@ -114,6 +121,7 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
                     <version>3.4.2</version>
+                    <configuration><forceCreation>true</forceCreation></configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

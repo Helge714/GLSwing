@@ -11,7 +11,7 @@ subsystem ownership changes. This is not a complete inventory or an API contract
 - `glswing-filedialogs-swt/`: optional SWT file-dialog backend.
 - `glswing-examples/`: examples and demos.
 - `glswing-consumer-smoke/`: external-consumer build validation.
-- `pom.xml`: parent build and module/dependency setup.
+- `pom.xml`: parent build and module/dependency setup; separated Maven/IDE output (`eclipse-output`). Core packages run `scripts/VerifyJar.java` before install; `BuildArtifactValidationTest` rejects incomplete/stale JARs. See [build isolation](BUILD-ISOLATION.md).
 
 Core must remain independent of EasyKnack, audio node IDs, physical-unit policy,
 DSP protocols and application migrations. Consumer applications use Maven
