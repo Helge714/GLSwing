@@ -214,6 +214,9 @@ public final class GLNodeEditorBinding implements AutoCloseable {
 		if (closed) return;
         if(synchronizing){pendingSnapshot=snapshot;return;}
 		synchronizing = true;
+        var selectedBefore=new LinkedHashMap<GLNode,GLNodeId>();
+        editor.getSelectedNodes().forEach(view->selectedBefore.put(view,nodeIds.get(view)));
+        var activeBefore=editor.getActiveNode();
 		lastProjectionFailure = null;
 		try {
 			Set<GLNodeConnectionId> desiredConnections = new LinkedHashSet<>();
@@ -275,6 +278,14 @@ public final class GLNodeEditorBinding implements AutoCloseable {
 					} catch (RuntimeException failure) {
                         recordProjectionFailure("connection " + connection.id(), failure);
 					}
+            if(selectedBefore.entrySet().stream().anyMatch(e->e.getValue()!=null&&nodeViews.get(e.getValue())!=e.getKey())){
+                var restored=new java.util.ArrayList<GLNode>();GLNode active=null;
+                for(var entry:selectedBefore.entrySet()){
+                    var replacement=entry.getValue()==null?entry.getKey():nodeViews.get(entry.getValue());
+                    if(replacement!=null&&editor.getNodes().contains(replacement)){restored.add(replacement);if(entry.getKey()==activeBefore)active=replacement;}
+                }
+                if(active!=null){restored.remove(active);restored.add(active);}editor.setSelectedNodes(restored);
+            }
 		} finally {
 			synchronizing = false;
 		}
