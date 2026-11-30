@@ -83,7 +83,7 @@ public final class GLCompositeNodeViewFactory implements GLNodeViewFactory {
 				.orElse(null);
         if(descriptor!=null&&applicationFactory!=null)return applicationFactory.isViewCurrent(view,node,type);
 		return descriptor == null
-				? !(view instanceof CompositeView)
+				? !(view instanceof CompositeView) && leafFactory.isViewCurrent(view,node,type)
 				: view instanceof CompositeView composite
 						&& composite.descriptor.equals(descriptor)
 						&& composite.portOrder == portOrder;

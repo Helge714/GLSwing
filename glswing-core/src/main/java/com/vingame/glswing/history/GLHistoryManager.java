@@ -45,6 +45,21 @@ public final class GLHistoryManager {
 	private int historyLimit;
 	private long nextStateId;
 	private boolean applying;
+    private java.util.function.Supplier<java.util.Set<String>> referenceProvider=java.util.Set::of;
+    private java.util.Set<String> referenceBaseline=java.util.Set.of();
+    /** Tracks application resource identities retained by undo/redo, across all scopes. */
+    public void setReferenceProvider(java.util.function.Supplier<java.util.Set<String>> provider){
+        referenceProvider=java.util.Objects.requireNonNull(provider);referenceBaseline=java.util.Set.copyOf(provider.get());
+    }
+    public java.util.Set<String> retainedReferences(){
+        var result=new java.util.HashSet<String>();
+        for(var state:scopes.values()){state.undo.forEach(e->result.addAll(e.references));state.redo.forEach(e->result.addAll(e.references));}
+        transactions.forEach(t->result.addAll(t.references));return java.util.Set.copyOf(result);
+    }
+    private java.util.Set<String> captureReferences(){
+        var current=java.util.Set.copyOf(referenceProvider.get());var refs=new java.util.HashSet<>(referenceBaseline);
+        refs.addAll(current);referenceBaseline=current;return java.util.Set.copyOf(refs);
+    }
     private long externalRevision,persistedExternalRevision;
     /** Marks persisted data changed without adding an undo edit or clearing redo. */
     public void markExternalChange(){boolean wasModified=isModified();externalRevision++;if(!wasModified)fireChanged();}
@@ -128,7 +143,7 @@ public final class GLHistoryManager {
 	public void reset() {
 		if (isInTransaction())
 			throw new IllegalStateException("Cannot reset during a transaction");
-		scopes.clear();scope();
+		scopes.clear();scope();referenceBaseline=java.util.Set.copyOf(referenceProvider.get());
         externalRevision=persistedExternalRevision=0;
 		fireChanged();
 	}
@@ -153,11 +168,13 @@ public final class GLHistoryManager {
 			throw new IllegalArgumentException("Undoable edit must not be null");
 		if (applying)
 			return;
+		var references=captureReferences();
 		if (!transactions.isEmpty()) {
+			transactions.peekLast().references.addAll(references);
 			transactions.peekLast().edits.add(edit);
 			return;
 		}
-		append(edit);
+		append(edit,references);
 	}
 
 	/** Applies a change and records it only if applying succeeds. */
@@ -234,10 +251,10 @@ public final class GLHistoryManager {
 		listeners.remove(listener);
 	}
 
-	private void append(GLUndoableEdit edit) {
+	private void append(GLUndoableEdit edit,java.util.Set<String> references) {
 		long before = scope().currentStateId;
 		long after = ++nextStateId;
-		scope().undo.addLast(new Entry(edit, before, after));
+		scope().undo.addLast(new Entry(edit, before, after,java.util.Set.copyOf(references)));
 		scope().currentStateId = after;
 		scope().redo.clear();
 		trimUndoHistory();
@@ -253,7 +270,7 @@ public final class GLHistoryManager {
 		try {
 			action.run();
 		} finally {
-			applying = false;
+			applying = false;referenceBaseline=java.util.Set.copyOf(referenceProvider.get());
 		}
 	}
 
@@ -271,10 +288,10 @@ public final class GLHistoryManager {
 		}
 		GLUndoableEdit edit = new CompoundEdit(transaction.name,
 				List.copyOf(transaction.edits));
-        if(!transactions.isEmpty())record(edit);
+        if(!transactions.isEmpty()){transactions.peekLast().edits.add(edit);transactions.peekLast().references.addAll(transaction.references);}
         else {
             Object current=activeScope;activeScope=transaction.scope;
-            try{append(edit);}finally{activeScope=current;}
+            try{append(edit,transaction.references);}finally{activeScope=current;}
         }
 	}
 
@@ -287,6 +304,7 @@ public final class GLHistoryManager {
 		private final String name;
         private final Object scope=activeScope;
 		private final List<GLUndoableEdit> edits = new ArrayList<>();
+        private final java.util.Set<String> references=new java.util.HashSet<>();
 		private boolean closed;
 
 		private Transaction(String name) {
@@ -304,7 +322,7 @@ public final class GLHistoryManager {
 	}
 
 	private record Entry(GLUndoableEdit edit, long beforeStateId,
-			long afterStateId) {
+			long afterStateId,java.util.Set<String> references) {
 	}
 
 	private record CompoundEdit(String name, List<GLUndoableEdit> edits)
