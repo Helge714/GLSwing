@@ -172,6 +172,8 @@ public class GLButton extends GLControl {
 		float height = getHeight();
 		if (width <= 0 || height <= 0)
 			return;
+		// Transparent/flat buttons own their entire bounds, independently of visible ink.
+		context.addUIHitArea(0,0,width,height);
 		float border = layoutBorderWidth(style.borderWidth());
 
 		context.withParameters(backgroundParameters, () -> {
