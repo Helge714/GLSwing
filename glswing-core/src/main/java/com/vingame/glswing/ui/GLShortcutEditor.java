@@ -50,7 +50,7 @@ public final class GLShortcutEditor extends GLContainer {
         assign.addActionListener(e->{var a=selected();if(a!=null)startEditing(a.id());});
         remove.addActionListener(e->{var a=selected();if(a!=null&&!registry.isSystemAction(a.id())){registry.setBindings(a.id(),List.of());update();}});
         reset.addActionListener(e->{var a=selected();if(a!=null)requestBindings(a.id(),a.defaults());});
-        resetAll.addActionListener(e->{cancelPendingEdits();registry.resetAll();update();});
+        resetAll.addActionListener(e->resetAll());
         filter();refreshLabels();
     }
     public void setConflictResolver(BiFunction<List<GLKeyBinding>,List<GLShortcutRegistry.Action>,CompletionStage<Boolean>> resolver){conflictResolver=Objects.requireNonNull(resolver);}
@@ -69,7 +69,7 @@ public final class GLShortcutEditor extends GLContainer {
         searchLabel.setText(text("search"));actionHeader.setText(text("action"));contextHeader.setText(text("context"));bindingHeader.setText(text("binding"));
         assign.setText(text("edit"));remove.setText(text("remove"));reset.setText(text("reset"));resetAll.setText(text("resetAll"));
         assign.setToolTipText(text("editHint"));search.setToolTipText(text("search"));
-        boolean editable=selected()!=null&&!registry.isSystemAction(selected().id());assign.setEnabled(editable);remove.setEnabled(editable);reset.setEnabled(editable);list.repaintGL();
+        boolean editable=selected()!=null&&!registry.isSystemAction(selected().id());assign.setEnabled(editable);remove.setEnabled(editable);reset.setEnabled(editable);list.refreshCells();
     }
     private void filter(){
         String query=search.getText().toLowerCase(Locale.ROOT);
@@ -78,6 +78,7 @@ public final class GLShortcutEditor extends GLContainer {
     }
     private void update(){message.setText("");changed.run();refreshLabels();}
     private List<GLShortcutRegistry.Action> conflicts(String id,List<GLKeyBinding> keys){return keys.stream().flatMap(k->registry.conflicts(id,k).stream()).distinct().toList();}
+    public void resetAll(){cancelPendingEdits();registry.resetAll();update();}
     public boolean resetBinding(String id){var action=registry.actions().stream().filter(a->a.id().equals(id)).findFirst().orElseThrow();return assignWithoutReplacement(id,action.defaults());}
     public boolean assign(String id,GLKeyBinding binding){return assignWithoutReplacement(id,List.of(binding));}
     private boolean assignWithoutReplacement(String id,List<GLKeyBinding> keys){

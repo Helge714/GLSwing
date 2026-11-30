@@ -645,6 +645,8 @@ public final class GLList<T> extends GLControl implements GLVirtualViewportConte
 		firstVisibleIndex = lastVisibleIndex = -1;
 		hoveredIndex = -1;
 	}
+    /** Refreshes cached cell drawings when their presentation depends on external state. */
+    public void refreshCells(){invalidateVisibleCells();}
 	private void invalidateVisibleCells() {
 		for (Cell cell : visibleCells.values()) cell.invalidateRecording();
 		repaintGL();
