@@ -14,4 +14,13 @@ final class GLTextSelectionRanges {
         int start=words.preceding(probe+1),end=words.following(probe);
         return new Range(start==BreakIterator.DONE?0:start,end==BreakIterator.DONE?text.length():end);
     }
+    static int previousWord(String text,int offset){
+        int at=Math.max(0,Math.min(offset,text.length()));
+        while(at>0&&Character.isWhitespace(text.codePointBefore(at)))at-=Character.charCount(text.codePointBefore(at));
+        if(at==0)return 0;return word(text,at-1).start();
+    }
+    static int nextWord(String text,int offset){
+        int at=Math.max(0,Math.min(offset,text.length()));if(at==text.length())return at;
+        at=word(text,at).end();while(at<text.length()&&Character.isWhitespace(text.codePointAt(at)))at+=Character.charCount(text.codePointAt(at));return at;
+    }
 }

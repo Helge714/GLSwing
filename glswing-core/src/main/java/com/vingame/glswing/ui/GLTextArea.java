@@ -1085,23 +1085,13 @@ public class GLTextArea extends GLControl implements GLEditingHistoryTarget, GLT
 				extend, true);
 	}
 	private int visibleLineCount() { return Math.max(1, (int) (getHeight() / Math.max(1, font().getLineHeight()))); }
-	private int previousWord(int offset) {
-		BreakIterator words = BreakIterator.getWordInstance(Locale.getDefault());
-		words.setText(document.getText());
-		int result = words.preceding(Math.max(0, offset));
-		return result == BreakIterator.DONE ? 0 : result;
-	}
+	private int previousWord(int offset) {return GLTextSelectionRanges.previousWord(document.getText(),offset);}
     protected void selectWordAt(int offset) {
         var range=GLTextSelectionRanges.word(document.getText(),offset);
         select(range.start(),range.end());
     }
 
-	private int nextWord(int offset) {
-		BreakIterator words = BreakIterator.getWordInstance(Locale.getDefault());
-		words.setText(document.getText());
-		int result = words.following(Math.min(offset, document.length()));
-		return result == BreakIterator.DONE ? document.length() : result;
-	}
+	private int nextWord(int offset) {return GLTextSelectionRanges.nextWord(document.getText(),offset);}
 	private int previousCharacter(int offset) {
 		BreakIterator characters = BreakIterator.getCharacterInstance(Locale.getDefault());
 		characters.setText(document.getText());

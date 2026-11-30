@@ -2,6 +2,8 @@
 
 ## 0.4.0-SNAPSHOT
 
+- Support command-left/right word navigation and command-shift selection consistently in single- and multi-line text editors, including Unicode words and whitespace.
+
 - Separate Maven compiler output from Eclipse m2e output. Recreate and verify Core JAR classes/resources during package, aborting before installation if an artifact is incomplete or stale.
 
 - Apply general GUI radii to menus, lists, tabs, scroll surfaces, layout groups and themed dialogs while retaining independent node radii. Inherited dialog clipping and close-button corners follow live theme changes; explicit radius overrides stay fixed.

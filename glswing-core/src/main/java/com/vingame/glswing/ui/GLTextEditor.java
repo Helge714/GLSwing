@@ -589,6 +589,10 @@ public class GLTextEditor extends GLControl implements GLEditingHistoryTarget {
 			cutSelection();
 		else if (getGLInputMap().matches(GLInputActions.TEXT_PASTE, event))
 			pasteClipboard();
+        else if(getGLInputMap().hasModifiers(GLInputActions.TEXT_COMMAND,event.getModifiersEx())&&event.getKeyCode()==KeyEvent.VK_LEFT)
+            moveCaret(GLTextSelectionRanges.previousWord(text,caret),extend);
+        else if(getGLInputMap().hasModifiers(GLInputActions.TEXT_COMMAND,event.getModifiersEx())&&event.getKeyCode()==KeyEvent.VK_RIGHT)
+            moveCaret(GLTextSelectionRanges.nextWord(text,caret),extend);
 		else if (getGLInputMap().matches(GLInputActions.TEXT_MOVE_LEFT, event))
 			moveCaret(caret - 1, extend);
 		else if (getGLInputMap().matches(GLInputActions.TEXT_MOVE_RIGHT, event))
