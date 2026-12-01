@@ -25,8 +25,7 @@ public final class GLCollapsiblePanel extends GLContainer {
                 c.drawUILine(x,y+size*.3f,x+size/2,y+size*.8f,color);c.drawUILine(x+size/2,y+size*.8f,x+size,y+size*.3f,color);c.setStrokeWidth(old);c.setStrokeWidthSpace(space);
             }else c.drawUIChevron(x+size*.25f,y,size*.5f,size,true,stroke,color,GLStroke.WidthSpace.SCREEN);
             var font=getGLFont(theme.labelStyle().font());float textX=x*2+size;
-            var textColor=isEnabled()&&(getControlState()!=GLControlState.NORMAL||isFocused())?theme.values().getColor("collapsible.hoverTextColor",style.focusColor()):color;
-            c.drawUIText(font,GLTextFitter.ellipsize(font,getText(),Math.max(0,w-textX-x)),textX,(h-font.getLineHeight())/2+font.getAscent(),textColor);
+            c.drawUIText(font,GLTextFitter.ellipsize(font,getText(),Math.max(0,w-textX-x)),textX,(h-font.getLineHeight())/2+font.getAscent(),color);
         }
         @Override protected void controlStateChanged(GLControlState old,GLControlState next){invalidateRecording();repaintGL();}
         @Override protected void controlFocusChanged(boolean focused){invalidateRecording();repaintGL();}

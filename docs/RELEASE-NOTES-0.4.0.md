@@ -6,4 +6,4 @@
 - Give transparent and icon-only standard buttons a full-bounds hit area, independent of visible pixels.
 - Add a reusable collapsible panel with a flat, left-aligned chevron header and standard keyboard/mouse activation.
 - Refresh cached shortcut rows immediately after assigning, removing or resetting bindings, including Reset All.
-- Keep disclosure headers transparent when hovered, focused or pressed; highlight only their text while retaining full-row picking.
+- Keep disclosure headers transparent when hovered, focused or pressed; retain a constant text/chevron appearance and full-row picking.
