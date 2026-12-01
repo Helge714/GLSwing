@@ -9,6 +9,29 @@ import com.vingame.glswing.node.model.*;
 import com.vingame.glswing.ui.GLLabel;
 
 class GLHiddenNodeViewStateTest {
+    @Test void projectedConnectionsRevealBothCollapsedEndpoints() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var editor = new GLNodeEditor();
+            var source = new GLNode("Source");
+            var target = new GLNode("Target");
+            var output = source.addOutput("out", new GLLabel("Output"));
+            var input = target.addInput("in", new GLLabel("Input"));
+            editor.addNode(source, 0, 0);
+            editor.addNode(target, 300, 0);
+            source.setContentHidden(true);
+            target.setContentHidden(true);
+            assertFalse(output.isVisible());
+            assertFalse(input.isVisible());
+            var connection = new GLNodeConnection(output, input);
+            editor.addProjectedConnection(connection);
+            assertTrue(output.isVisible(), "Recreated hidden source must expose its connected output");
+            assertTrue(input.isVisible());
+            assertTrue(output.getCenterYInNode() > source.getGLStyle().titleHeight());
+            editor.removeConnection(connection);
+            assertFalse(output.isVisible(), "Disconnected collapsed output must hide again");
+            assertFalse(input.isVisible());
+        });
+    }
     @Test void persistedBoundsAreRestoredAfterHiddenPresentation() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var types = new GLNodeTypeRegistry();

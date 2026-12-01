@@ -320,6 +320,7 @@ public class GLNodeEditor extends GLContainer
                 }
 		connection.attachTo(this);
 		connections.add(connection);
+		output.connectionStateChanged();
 		input.connectionStateChanged();
 		repaintGL();
 		for (GLNodeEditorListener listener : listeners)
@@ -334,6 +335,7 @@ public class GLNodeEditor extends GLContainer
 		connections.remove(connection);
 		connectionCurves.remove(connection);
 		connection.detachFrom(this);
+		connection.getOutput().connectionStateChanged();
 		connection.getInput().connectionStateChanged();
 		repaintGL();
 		for (GLNodeEditorListener listener : listeners)

@@ -1,5 +1,7 @@
 # GLSwing 0.4.0 (unreleased)
 
+- Refresh both endpoint rows when connections are added or removed. Connected outputs of collapsed nodes remain visible and correctly positioned after copy, navigation and view rebuilds.
+
 - Track optional application resource identities retained by scoped Undo/Redo and nested transactions, including history eviction and reset.
 - Delegate leaf view currency checks through the composite adapter, so registry changes can replace and restore unavailable-node views.
 - Preserve selection and its primary model identity when registry changes rebuild node views.
