@@ -16,7 +16,6 @@ public final class GLCollapsiblePanel extends GLContainer {
     private final GLButton header=new GLButton(""){
         @Override protected void record(GLContext2D c){
             float w=getWidth(),h=getHeight();var theme=getGLTheme();var style=GLListStyle.fromTheme(theme);
-            c.fillUIRoundRect(0,0,w,h,0,getControlState()==GLControlState.HOVERED||isFocused()?style.rowHoverBackground():style.rowBackground());
             c.addUIHitArea(0,0,w,h);
             var color=isEnabled()?style.textColor():style.disabledTextColor();
             float size=theme.values().getFloat("collapsible.chevronSize",10),x=theme.values().getFloat("collapsible.padding",8),y=(h-size)/2;
@@ -26,7 +25,8 @@ public final class GLCollapsiblePanel extends GLContainer {
                 c.drawUILine(x,y+size*.3f,x+size/2,y+size*.8f,color);c.drawUILine(x+size/2,y+size*.8f,x+size,y+size*.3f,color);c.setStrokeWidth(old);c.setStrokeWidthSpace(space);
             }else c.drawUIChevron(x+size*.25f,y,size*.5f,size,true,stroke,color,GLStroke.WidthSpace.SCREEN);
             var font=getGLFont(theme.labelStyle().font());float textX=x*2+size;
-            c.drawUIText(font,GLTextFitter.ellipsize(font,getText(),Math.max(0,w-textX-x)),textX,(h-font.getLineHeight())/2+font.getAscent(),color);
+            var textColor=isEnabled()&&(getControlState()!=GLControlState.NORMAL||isFocused())?theme.values().getColor("collapsible.hoverTextColor",style.focusColor()):color;
+            c.drawUIText(font,GLTextFitter.ellipsize(font,getText(),Math.max(0,w-textX-x)),textX,(h-font.getLineHeight())/2+font.getAscent(),textColor);
         }
         @Override protected void controlStateChanged(GLControlState old,GLControlState next){invalidateRecording();repaintGL();}
         @Override protected void controlFocusChanged(boolean focused){invalidateRecording();repaintGL();}
