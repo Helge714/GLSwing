@@ -347,6 +347,11 @@ public class GLNodeEditor extends GLContainer
 		return List.copyOf(connections);
 	}
 
+    private java.util.function.Predicate<GLNode> nodeRenderFilter=node->true;
+    /** Restrict drawing/picking without changing graph connectivity or connected-row presentation. */
+    public void setNodeRenderFilter(java.util.function.Predicate<GLNode> filter){nodeRenderFilter=java.util.Objects.requireNonNull(filter);repaintAndRebuildPicking(this);}
+    public boolean isNodeRendered(GLNode node){return node!=null&&node.isVisible()&&nodeRenderFilter.test(node);}
+
 	/** Number of retained connection curves tessellated in the latest frame. */
 	public int getLastCurveTessellationCount() { return connectionCurves.tessellations; }
 
@@ -986,8 +991,8 @@ public class GLNodeEditor extends GLContainer
 			for (GLContainer child : getGLChildrenInPaintOrder()) {
                 if(child instanceof GLNode node){
                     // Bypass curves belong to the editor and may extend beyond node bounds.
-                    if(node.isMuted())drawMutedBypasses(context,node);
-                    if(!node.isVisible()||node!=focused&&!viewport.includes(node)){
+                    if(node.isMuted()&&isNodeRendered(node))drawMutedBypasses(context,node);
+                    if(!isNodeRendered(node)||node!=focused&&!viewport.includes(node)){
                         com.vingame.glswing.ui.GLToolTipManager.leave(node);continue;
                     }
                 }
@@ -1899,7 +1904,7 @@ public class GLNodeEditor extends GLContainer
 			if (selectedConnection != null
 					&& connections.contains(selectedConnection))
 				drawConnection(context, selectedConnection);
-			if (connectionDragging && fixedGesturePort != null)
+			if (connectionDragging && fixedGesturePort != null && isNodeRendered(fixedGesturePort.getNode()))
 				drawConnectionPreview(context);
 		} finally {
 			context.setCurveTolerance(previousCurveTolerance);
@@ -1929,7 +1934,7 @@ public class GLNodeEditor extends GLContainer
 			GLNodeConnection connection) {
 		GLNodePort output = connection.getOutput();
 		GLNodePort input = connection.getInput();
-		if (output.getNode() == null || input.getNode() == null)
+		if (!isNodeRendered(output.getNode()) || !isNodeRendered(input.getNode()))
 			return;
 		Color border = switch (connection.getStatus()) {
 			case ERROR -> getErrorConnectionBorder();

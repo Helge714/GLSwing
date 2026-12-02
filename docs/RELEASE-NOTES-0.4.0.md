@@ -1,5 +1,7 @@
 # GLSwing 0.4.0 (unreleased)
 
+- Add a node rendering/picking filter that preserves graph connections and connected editor presentation. Omit connections and muted bypasses belonging to filtered nodes.
+
 - Add a presentation-aware inspector row visibility predicate. Synchronization updates projected controls and rebuilds rows only when the visible property set changes; hidden values remain intact.
 
 - Refresh both endpoint rows when connections are added or removed. Connected outputs of collapsed nodes remain visible and correctly positioned after copy, navigation and view rebuilds.
