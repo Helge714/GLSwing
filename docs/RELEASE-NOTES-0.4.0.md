@@ -1,5 +1,7 @@
 # GLSwing 0.4.0 (unreleased)
 
+- Add a presentation-aware inspector row visibility predicate. Synchronization updates projected controls and rebuilds rows only when the visible property set changes; hidden values remain intact.
+
 - Refresh both endpoint rows when connections are added or removed. Connected outputs of collapsed nodes remain visible and correctly positioned after copy, navigation and view rebuilds.
 
 - Track optional application resource identities retained by scoped Undo/Redo and nested transactions, including history eviction and reset.

@@ -46,6 +46,9 @@ public final class GLNodePropertyInspector extends GLContainer
     private java.util.function.UnaryOperator<GLGraphNode> presentationModel=java.util.function.UnaryOperator.identity();
     /** Read-only display projection; graph values and writes remain unchanged. */
     public void setPresentationModel(java.util.function.UnaryOperator<GLGraphNode> projection){presentationModel=java.util.Objects.requireNonNull(projection);refresh();}
+    private java.util.function.BiPredicate<GLGraphNode,String> propertyVisible=(node,property)->true;
+    /** Filter inspector rows without removing values from the graph or schema. */
+    public void setPropertyVisible(java.util.function.BiPredicate<GLGraphNode,String> predicate){propertyVisible=java.util.Objects.requireNonNull(predicate);refresh();}
     private java.util.function.BiFunction<GLGraphNode,String,String> readOnlyReason=(node,property)->null;
     /** Return a reason to disable an editor, or null to allow editing. */
     public void setReadOnlyReason(java.util.function.BiFunction<GLGraphNode,String,String> reason){
@@ -132,6 +135,7 @@ public final class GLNodePropertyInspector extends GLContainer
 			result.entrySet().removeIf(entry ->
 					!entry.getValue().equals(available.get(entry.getKey())));
 		}
+		result.entrySet().removeIf(entry -> selected.stream().anyMatch(node -> !propertyVisible.test(node,entry.getKey())));
 		return result;
 	}
 
@@ -240,8 +244,11 @@ public final class GLNodePropertyInspector extends GLContainer
 
     /** Refresh custom controls without replacing a pointer-captured editor. */
     public void synchronizeCustomProperties() {
-        var selected = selectedModels();
+        var selected = selectedModels().stream().map(presentationModel).toList();
         if (selected.isEmpty()) return;
+        var visible=commonProperties(selected).keySet();
+        var current=rows.stream().filter(row->row.descriptor!=null).map(row->row.descriptor.id()).collect(java.util.stream.Collectors.toSet());
+        if(!visible.equals(current)){refresh();return;}
         synchronizing = true;
         try { for (var row : rows) if (row.descriptor instanceof GLCustomNodeProperty custom) {
             var value = selected.get(0).properties().get(custom.id());
